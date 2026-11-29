@@ -46,7 +46,7 @@ in
       }: {
         # OpenCode substitutes the {file:} reference at startup, so keys stay out of the store.
         programs.opencode.settings.providers = lib.mapAttrs (_: provider:
-          lib.recursiveUpdate (removeAttrs provider ["apiKeySecret" "modelFilter"])
+          lib.recursiveUpdate (removeAttrs provider ["apiKeySecret" "modelFilter" "modelProbe"])
           (lib.optionalAttrs (secretsEnable && withSecret provider) {
             settings.apiKey = "{file:${secretPath provider}}";
           }))
@@ -56,7 +56,8 @@ in
     packages = {pkgs, ...}: {
       # Refreshes a provider file's model list from its OpenAI-compatible /models endpoint.
       # Existing per-model settings are kept; models the endpoint no longer lists, or that do
-      # not match the file's optional `modelFilter` regex, are removed.
+      # not match the file's optional `modelFilter` regex, are removed. With `modelProbe`, models
+      # the key cannot call are removed too.
       sync-models = pkgs.writeShellApplication {
         name = "opencode-provider-sync-models";
         runtimeInputs = [pkgs.curl pkgs.jq];
@@ -76,6 +77,35 @@ in
           filter=$(jq -r '.modelFilter // ""' "$file")
           ids=$(curl -fsS "''${auth[@]}" "''${baseUrl%/}/models" \
             | jq --arg re "$filter" '[.data[].id | select(test($re))]')
+          if [ "$(jq -r '.modelProbe // false' "$file")" = true ]; then
+            # Keep only models the key can call. 429 responses are retried; 401, 402, 403
+            # and 404 drop the model; any other failure aborts so a flaky run removes nothing.
+            body=$(mktemp)
+            usable=()
+            for id in $(jq -r '.[]' <<<"$ids"); do
+              for attempt in 1 2 3 4 5 6; do
+                status=$(curl -sS -o "$body" -w '%{http_code}' "''${auth[@]}" \
+                  -H 'Content-Type: application/json' \
+                  -d "$(jq -cn --arg m "$id" \
+                    '{model: $m, max_tokens: 16, messages: [{role: "user", content: "hi"}]}')" \
+                  "''${baseUrl%/}/chat/completions")
+                [ "$status" = 429 ] || break
+                echo "rate limited probing $id (attempt $attempt), waiting" >&2
+                sleep 15
+              done
+              case $status in
+                2??) usable+=("$id") ;;
+                401 | 402 | 403 | 404) echo "skipping $id: HTTP $status" >&2 ;;
+                *)
+                  echo "probing $id failed: HTTP $status" >&2
+                  cat "$body" >&2
+                  exit 1
+                  ;;
+              esac
+            done
+            rm "$body"
+            ids=$(jq -n '$ARGS.positional' --args "''${usable[@]}")
+          fi
           tmp=$(mktemp)
           jq --argjson ids "$ids" '
             . as $p | .models = ([$ids[] | {key: ., value: ($p.models[.] // {})}] | sort_by(.key) | from_entries)
@@ -98,6 +128,11 @@ in
       The optional `modelFilter` field is a regular expression (jq `test` syntax). The sync
       tool keeps only model IDs that match it; for example, `":free$"` keeps only free models.
       OpenCode never sees this field.
+
+      The optional `modelProbe` field, when `true`, makes the sync tool send each listed model
+      a minimal chat completion and keep only the models that answer. Use it when `/models`
+      lists models the key cannot call, such as paid models on a free-tier key. Each probe
+      spends a few tokens. OpenCode never sees this field.
 
       A model entry can set `limit.context` and `limit.output`. Set `limit.output` when the
       provider caps output tokens below OpenCode's default; otherwise every request fails.
