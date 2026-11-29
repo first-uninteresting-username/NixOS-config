@@ -1,0 +1,32 @@
+{
+  "name": "Coarena",
+  "package": "@ai-sdk/openai-compatible",
+  "apiKeySecret": "COARENA_API_KEY",
+  "modelFilter": "^(deepseek-v4-1-flash-1017|gemini-3-8-flash|gpt-6-luna)$",
+  "settings": {
+    "baseURL": "https://coarena.ai/api/v1"
+  },
+  "models": {
+    "deepseek-v4-1-flash-1017": {
+      "name": "DeepSeek V4.1 Flash 1017",
+      "limit": {
+        "context": 1000000,
+        "output": 128000
+      }
+    },
+    "gemini-3-8-flash": {
+      "name": "Gemini 3.8 Flash",
+      "limit": {
+        "context": 1048576,
+        "output": 65536
+      }
+    },
+    "gpt-6-luna": {
+      "name": "GPT-6 Luna",
+      "limit": {
+        "context": 922000,
+        "output": 128000
+      }
+    }
+  }
+}
