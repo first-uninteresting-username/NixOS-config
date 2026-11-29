@@ -2,7 +2,7 @@
   "name": "Coarena",
   "package": "@ai-sdk/openai-compatible",
   "apiKeySecret": "COARENA_API_KEY",
-  "modelFilter": "^(deepseek-v4-1-flash-1017|gemini-3-8-flash|gpt-6-luna)$",
+  "modelProbe": true,
   "settings": {
     "baseURL": "https://coarena.ai/api/v1"
   },
