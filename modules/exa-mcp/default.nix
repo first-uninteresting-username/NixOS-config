@@ -39,31 +39,33 @@ mkModule {
         printf '{"x-api-key":"%s"}' "$(cat ${lib.escapeShellArg exaApiKeyPath})"
       '';
     in {
-      # Without secrets, the server runs keyless with Exa's free rate limits. OpenCode
-      # substitutes the {file:} reference itself; Claude Code uses the headersHelper output.
-      programs.mcp = {
-        enable = true;
-        servers.exa =
-          {
-            url = "${exaMcpUrl}?tools=${lib.concatStringsSep "," exaMcpTools}";
-          }
-          // lib.optionalAttrs secretsEnable {
-            headers."x-api-key" = "{file:${exaApiKeyPath}}";
-            headersHelper = "${mcpHeaders}";
-          };
-      };
+      # Claude Code gets the Exa MCP server. Without secrets, it runs keyless with Exa's free
+      # rate limits; with secrets, the headersHelper output carries the key.
+      programs.claude-code.mcpServers.exa =
+        {
+          url = "${exaMcpUrl}?tools=${lib.concatStringsSep "," exaMcpTools}";
+        }
+        // lib.optionalAttrs secretsEnable {
+          headersHelper = "${mcpHeaders}";
+        };
+
+      # OpenCode uses its built-in websearch tool with the Exa backend instead of the MCP
+      # server. The agents module's OpenCode wrapper exports EXA_API_KEY from the secret.
+      programs.opencode.settings.websearch.provider = "exa";
     };
   };
   docs = ''
     The `agents` host ID enables this module. It adds Exa's hosted search MCP server at
-    `exaMcpUrl` to the shared `programs.mcp.servers`, so Claude Code and OpenCode can use Exa
-    search alongside their built-in web search.
+    `exaMcpUrl` to Claude Code, alongside its built-in web search.
     `exaMcpTools` lists the enabled Exa tools. An explicit list replaces Exa's defaults.
 
-    With secrets enabled, sops-nix decrypts `EXA_API_KEY` to `exaApiKeyPath`, and MCP clients
-    send it in the `x-api-key` header: OpenCode through a `{file:}` reference, Claude Code
-    through a `headersHelper`. The key stays out of the Nix store. Without secrets, the server
-    runs keyless with Exa's free rate limits, and `agent_run` is unavailable.
+    OpenCode does not load the MCP server. Its built-in `websearch` tool uses the Exa backend
+    instead, which adds one tool rather than several to every request.
+
+    With secrets enabled, sops-nix decrypts `EXA_API_KEY` to `exaApiKeyPath`. Claude Code sends
+    it in the `x-api-key` header through a `headersHelper`, and the agents module's OpenCode
+    wrapper exports it as `EXA_API_KEY`. The key stays out of the Nix store. Without secrets,
+    both run keyless with Exa's free rate limits, and `agent_run` is unavailable.
   '';
   imperativeSteps = ''
     With secrets enabled, create an API key at <https://dashboard.exa.ai/api-keys> and store it

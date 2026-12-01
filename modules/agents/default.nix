@@ -22,6 +22,16 @@ mkModule {
     Other subcommands and clients such as T3 Code keep using the shared background service.
     Claude Code does not load the Exa connector from claude.ai; the local Exa MCP server
     replaces it.
+    The OpenCode wrapper exports `EXA_API_KEY` from `exaApiKeyPath` when the file is readable
+    and the variable is unset, so the built-in `websearch` tool uses the Exa key.
+
+    OpenCode has a `local` primary agent for small local models. It denies every tool from
+    the servers in `programs.mcp.servers`, Code Mode, and OpenCode's automation, media
+    generation, and `opencode_*` tools, so requests carry only the core coding tools: file
+    reading and editing, search, shell, web fetch and search, skills, questions, and
+    subagents. `opencode_worktree_remove` stays, because it checks the `edit` permission.
+    Switch to it with Tab and pick the model as usual. MCP servers added outside Nix are not
+    denied.
   '';
   # Runs the Claude Code fallback in a pseudo-terminal and checks where each invocation starts.
   checks = {
@@ -68,7 +78,7 @@ mkModule {
       ];
     };
   };
-  module = _: {
+  module = {exaApiKeyPath ? "/run/secrets/EXA_API_KEY"}: {
     # User settings stay mutable, so the denial lives in a managed settings drop-in.
     nixos = {pkgs, ...}: {
       environment.etc."claude-code/managed-settings.d/50-deny-claude-ai-exa.json".source = (pkgs.formats.json {}).generate "deny-claude-ai-exa.json" {
@@ -76,6 +86,7 @@ mkModule {
       };
     };
     home = {
+      config,
       inputs,
       lib,
       pkgs,
@@ -161,6 +172,27 @@ mkModule {
           esac
         '';
 
+      opencodeExaKey = ''
+        if [ -z "''${EXA_API_KEY-}" ] && [ -r ${lib.escapeShellArg exaApiKeyPath} ]; then
+          EXA_API_KEY=$(cat ${lib.escapeShellArg exaApiKeyPath})
+          export EXA_API_KEY
+        fi
+      '';
+
+      # OpenCode names MCP permission actions <server>_<tool>, with characters other than
+      # letters, digits, `_` and `-` in the server name replaced by `_`.
+      mcpActionPrefix = name:
+        lib.concatStrings (map (c:
+          if builtins.match "[A-Za-z0-9_-]" c != null
+          then c
+          else "_") (lib.stringToCharacters name));
+
+      deny = action: {
+        inherit action;
+        resource = "*";
+        effect = "deny";
+      };
+
       withAgentsFallback = package: name: fallback: extraRun:
         pkgs.symlinkJoin {
           inherit (package) name;
@@ -200,9 +232,26 @@ mkModule {
 
       programs = {
         opencode = {
-          package = withAgentsFallback llmAgents.opencode2 "opencode2" opencodeFallback opencodeArgs;
+          package =
+            withAgentsFallback llmAgents.opencode2 "opencode2" opencodeFallback
+            (opencodeArgs + opencodeExaKey);
           enable = true;
           enableMcpIntegration = true;
+          settings.agents.local = {
+            description = "Built-in tools only, without MCP tools or Code Mode, for local models";
+            mode = "primary";
+            permissions =
+              map (name: deny "${mcpActionPrefix name}_*")
+              (lib.attrNames config.programs.mcp.servers)
+              # Without Code Mode, OpenCode lists the tools it wrapped directly; these extra
+              # OpenCode tools are denied too, so only the core coding tools remain.
+              ++ map deny [
+                "execute"
+                "opencode_*"
+                "automation_*"
+                "generate_*"
+              ];
+          };
         };
         claude-code = {
           enable = true;
