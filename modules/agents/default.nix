@@ -22,6 +22,9 @@ mkModule {
     Other subcommands and clients such as T3 Code keep using the shared background service.
     Claude Code does not load the Exa connector from claude.ai; the local Exa MCP server
     replaces it.
+    The Claude Code status line shows the directory, Git branch and status, and how much of
+    the context window the session uses, as a bar, a percentage, and tokens of the window
+    size. The setting is managed, so it overrides a `statusLine` in `~/.claude/settings.json`.
     The OpenCode wrapper exports `EXA_API_KEY` from `exaApiKeyPath` when the file is readable
     and the variable is unset, so the built-in `websearch` tool uses the Exa key.
 
@@ -33,12 +36,17 @@ mkModule {
     Switch to it with Tab and pick the model as usual. MCP servers added outside Nix are not
     denied.
   '';
-  # Runs the Claude Code fallback in a pseudo-terminal and checks where each invocation starts.
+  # Runs the Claude Code fallback in a pseudo-terminal and checks where each invocation starts,
+  # and runs the status line on sample session data.
   checks = {
     pkgs,
     lib,
     ...
   }: {
+    claude-statusline = import ./_checks/statusline.nix {
+      inherit pkgs;
+      statusline = import ./_statusline.nix {inherit pkgs;};
+    };
     claude-fallback = import ./_checks/fallback.nix {
       inherit pkgs;
       fallback = import ./_fallback.nix {
@@ -79,10 +87,22 @@ mkModule {
     };
   };
   module = {exaApiKeyPath ? "/run/secrets/EXA_API_KEY"}: {
-    # User settings stay mutable, so the denial lives in a managed settings drop-in.
-    nixos = {pkgs, ...}: {
-      environment.etc."claude-code/managed-settings.d/50-deny-claude-ai-exa.json".source = (pkgs.formats.json {}).generate "deny-claude-ai-exa.json" {
-        deniedMcpServers = [{serverName = "claude.ai Exa";}];
+    # User settings stay mutable, so these settings live in managed settings drop-ins.
+    nixos = {
+      lib,
+      pkgs,
+      ...
+    }: {
+      environment.etc = {
+        "claude-code/managed-settings.d/50-deny-claude-ai-exa.json".source = (pkgs.formats.json {}).generate "deny-claude-ai-exa.json" {
+          deniedMcpServers = [{serverName = "claude.ai Exa";}];
+        };
+        "claude-code/managed-settings.d/50-statusline.json".source = (pkgs.formats.json {}).generate "statusline.json" {
+          statusLine = {
+            type = "command";
+            command = lib.getExe (import ./_statusline.nix {inherit pkgs;});
+          };
+        };
       };
     };
     home = {
