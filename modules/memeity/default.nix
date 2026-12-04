@@ -20,15 +20,15 @@ mkModule {
     };
   };
   packages = {pkgs, ...}: let
-    version = "1.2.0";
+    version = "1.3.0";
     sourceInfo = {
       x86_64-linux = {
         arch = "amd64";
-        hash = "sha256-ZYJDfwtA7VKxaGDeK3SDez5Jnnh2o8lLxIzuPhSmqmQ=";
+        hash = "sha256-ul5VMj1AbHUQ7babFOLlO8gS9KxRQhdKlwHQ+Sx27Lk=";
       };
       aarch64-linux = {
         arch = "arm64";
-        hash = "sha256-uT0B9g803qbG0oE4YRF9G0tM7SaBDGOjC+k3Gjmc+v0=";
+        hash = "sha256-+gfPs6z2+++Cc5Bmj0/T3kexiLK7WY8c8yrf180s/WA=";
       };
     };
     sources = pkgs.lib.mapAttrs (_: source:
