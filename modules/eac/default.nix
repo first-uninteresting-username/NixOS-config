@@ -5,7 +5,11 @@
 mkModule {
   name = "eac";
   ids = ["eac"];
-  state.nixos.directories = ["/var/lib/easyanticheat_eos"];
+  state = {
+    nixos.directories = ["/var/lib/easyanticheat_eos"];
+    # The launcher's login, settings, and library. Games install to ~/Games.
+    home.directories = [".local/share/com.epicgames.eglv2"];
+  };
 
   packages = {
     lib,
@@ -267,6 +271,15 @@ mkModule {
           };
           security.lsm = lib.mkForce ["landlock" "lockdown" "yama" "integrity" "bpf"];
 
+          # Epic's native launcher, which installs and starts Fortnite. Its runtime has its
+          # own /usr, so the read-only bind shows a game's EAC setup the installed service
+          # binary; an install through pkexec cannot work inside that sandbox.
+          users.users.${userName}.packages = [
+            (pkgs.epic-games-launcher.overrideAttrs (old: {
+              extraBwrapArgs = (old.extraBwrapArgs or []) ++ ["--ro-bind-try /usr/local/bin /usr/local/bin"];
+            }))
+          ];
+
           # Epic's units, as its installer writes them, but starting the binary from a
           # writable copy: the service replaces that copy when a game ships a newer one.
           programs.nix-ld.enable = true;
@@ -342,6 +355,9 @@ mkModule {
     normal entry, because some firmware deletes entries that BootOrder does not list;
     `eac-reboot` starts it once through BootNext.
 
+    Epic's native Epic Games Launcher is only installed on the EAC path. Its login and
+    settings persist; games install to ~/Games.
+
     Commands, run as root: `eac-enroll-keys` enrolls the CachyOS EAC CA, `eac-reboot`
     boots the EAC path once, and `eac-status` (CachyOS's checker) checks the result. Do not
     run `nixos-rebuild switch` while on the EAC path: it activates the normal kernel's
@@ -356,6 +372,6 @@ mkModule {
     3. Enable Secure Boot in the firmware settings and boot normally.
     4. Run `run0 eac-reboot`. On the EAC path, run `run0 eac-status`; every check except the
        AMD GPU IOMMU warning should pass.
-    5. Start the game. If Easy Anti-Cheat asks to install its service, it is already running.
+    5. Start Fortnite from the Epic Games Launcher.
   '';
 }
