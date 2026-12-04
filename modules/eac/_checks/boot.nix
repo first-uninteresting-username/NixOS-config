@@ -21,7 +21,13 @@ pkgs.testers.runNixOSTest {
   nodes.machine = {lib, ...}: {
     imports = [self.nixosModules.eac];
 
-    nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "easyanticheat-eos";
+    nixpkgs.config.allowUnfreePredicate = pkg:
+      lib.elem (lib.getName pkg) [
+        "easyanticheat-eos"
+        "epic-games-launcher"
+        "epic-games-launcher-unwrapped"
+        "steam-unwrapped"
+      ];
     home-manager.users.user.home.stateVersion = "26.11";
     users.users.user = {
       isNormalUser = true;
@@ -120,10 +126,17 @@ pkgs.testers.runNixOSTest {
         machine.succeed("systemctl is-active easyanticheat_eos.socket")
         machine.succeed("grep -q '@easyanticheat_eos' /proc/net/unix")
 
+    with subtest("The Epic Games Launcher is on the EAC path and sees the service binary"):
+        launcher = "/etc/profiles/per-user/user/bin/epic-games-launcher"
+        machine.succeed(f"test -x {launcher}")
+        # The launcher's runtime replaces /usr; a game's EAC setup must still find the service.
+        machine.succeed(f"grep -q -- '--ro-bind-try /usr/local/bin /usr/local/bin' $(readlink -f {launcher})")
+
     with subtest("The next reboot returns to Limine"):
         machine.reboot()
         machine.wait_for_unit("multi-user.target")
         assert not machine.succeed("uname -r").strip().endswith("-cachyos-eac")
         machine.fail("systemctl cat easyanticheat_eos.socket")
+        machine.fail("test -e /etc/profiles/per-user/user/bin/epic-games-launcher")
   '';
 }
