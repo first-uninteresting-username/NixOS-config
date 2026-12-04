@@ -59,6 +59,8 @@ mkModule {
           description = "NixOS upgrade";
           requires = ["network-online.target"];
           after = ["network-online.target"];
+          # Nix runs git to fetch git+https inputs such as firefox-addons.
+          path = [pkgs.git];
 
           serviceConfig = {
             Type = "oneshot";
