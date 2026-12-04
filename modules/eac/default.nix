@@ -51,7 +51,7 @@ mkModule {
 
     kernel = pkgs.callPackage ./_kernel.nix {
       src = cachyos.kernel;
-      headers = cachyos.headers;
+      inherit (cachyos) headers;
       version = lib.head (lib.splitString "-" kernelRelease);
       modDirVersion = "${kernelRelease}-cachyos-eac";
       configfile = ./_sources/kernel-config;
@@ -120,8 +120,9 @@ mkModule {
       dontUnpack = true;
       nativeBuildInputs = [pkgs.makeWrapper];
       installPhase = ''
-        install -Dm755 ${./_eac-boot.py} $out/libexec/eac-boot
-        patchShebangs $out/libexec/eac-boot
+        mkdir -p $out/libexec
+        { echo '#!${lib.getExe pkgs.python3}'; cat ${./_eac-boot.py}; } > $out/libexec/eac-boot
+        chmod +x $out/libexec/eac-boot
         wrapProgram $out/libexec/eac-boot \
           --prefix PATH : ${lib.makeBinPath [pkgs.util-linux]}
 
@@ -145,6 +146,18 @@ mkModule {
       default = tools;
       boot-files = bootFiles;
       inherit kernel status;
+    };
+
+  checks = {
+    self,
+    lib,
+    pkgs,
+    system,
+    packages,
+    ...
+  }:
+    lib.optionalAttrs (system == "x86_64-linux") {
+      boot = import ./_checks/boot.nix {inherit self pkgs packages;};
     };
 
   module = _: {
@@ -325,7 +338,9 @@ mkModule {
 
     After each boot loader install, `eac-boot` copies the kernel, initrd, and systemd-boot to
     `EFI/nixos-eac` on the ESP and writes `loader/entries/nixos-eac-*.conf` for the default
-    generation and the two before it. The firmware entry is never added to BootOrder.
+    generation and the two before it. The firmware entry is appended to BootOrder behind the
+    normal entry, because some firmware deletes entries that BootOrder does not list;
+    `eac-reboot` starts it once through BootNext.
 
     Commands, run as root: `eac-enroll-keys` enrolls the CachyOS EAC CA, `eac-reboot`
     boots the EAC path once, and `eac-status` (CachyOS's checker) checks the result. Do not

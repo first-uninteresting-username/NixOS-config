@@ -36,8 +36,14 @@ def sri(hex_digest: str) -> str:
     return "sha256-" + base64.b64encode(bytes.fromhex(hex_digest)).decode()
 
 
+def urlopen(url: str, method: str = "GET"):
+    # The CachyOS mirror refuses urllib's default User-Agent.
+    request = urllib.request.Request(url, method=method, headers={"User-Agent": "eac-update"})
+    return urllib.request.urlopen(request)
+
+
 def download(url: str, target: Path) -> None:
-    with urllib.request.urlopen(url) as response, open(target, "wb") as out:
+    with urlopen(url) as response, open(target, "wb") as out:
         while chunk := response.read(1 << 20):
             out.write(chunk)
 
@@ -62,7 +68,8 @@ def repo_packages(work: Path) -> dict[str, tuple[str, str]]:
 
 def replace_pin(text: str, name: str, file: str, hash_: str) -> str:
     pattern = re.compile(
-        rf'file = "{re.escape(name)}-[^"/]*\.pkg\.tar\.zst";(\s*)hash = "[^"]*";'
+        # The version follows the name, so linux-cachyos-eac does not match its -headers.
+        rf'file = "{re.escape(name)}-\d[^"/]*\.pkg\.tar\.zst";(\s*)hash = "[^"]*";'
     )
     text, count = pattern.subn(rf'file = "{file}";\g<1>hash = "{hash_}";', text)
     if count != 1:
@@ -104,7 +111,7 @@ def update_kernel() -> None:
 def update_status(text: str) -> str:
     """Follow CachyOS's eac-status to the newest commit that changed it."""
     api = f"https://api.github.com/repos/CachyOS/CachyOS-Settings/commits?path={STATUS_PATH}&per_page=1"
-    with urllib.request.urlopen(api) as response:
+    with urlopen(api) as response:
         commit = json.load(response)[0]
     rev, date = commit["sha"], commit["commit"]["committer"]["date"][:10]
     if f'rev = "{rev}";' in text:
@@ -134,8 +141,7 @@ def update_eos() -> None:
         check=True, capture_output=True, text=True,
     )
     hash_ = json.loads(prefetch.stdout)["hash"]
-    request = urllib.request.Request(EOS_URL, method="HEAD")
-    with urllib.request.urlopen(request) as response:
+    with urlopen(EOS_URL, "HEAD") as response:
         date = parsedate_to_datetime(response.headers["Last-Modified"]).date().isoformat()
     pattern = re.compile(
         r'(pname = "easyanticheat-eos";\s*version = ")[^"]*(".*?hash = ")[^"]*(")', re.S
