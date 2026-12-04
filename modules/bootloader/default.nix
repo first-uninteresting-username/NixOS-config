@@ -5,6 +5,9 @@
 mkModule {
   name = "bootloader";
   ids = ["bootloader"];
+  # Limine's installer creates new Secure Boot keys whenever this directory is missing, so
+  # losing it on reboot leaves the enrolled keys unable to sign the next Limine build.
+  state.nixos.directories = ["/var/lib/sbctl"];
   module = _: {
     nixos = _: {
       stylix.targets.limine.enable = true;
