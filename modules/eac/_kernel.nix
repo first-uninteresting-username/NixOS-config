@@ -89,7 +89,14 @@ in
     dontFixup = true;
 
     passthru = {
-      inherit modDirVersion config configfile features updateScript;
+      inherit modDirVersion config configfile updateScript;
+      # NixOS reads these to check what the kernel supports; CachyOS's build fixes them.
+      features =
+        {
+          ia32Emulation = config.isYes "IA32_EMULATION";
+          efiBootStub = config.isYes "EFI_STUB";
+        }
+        // features;
       baseVersion = lib.versions.pad 3 version;
       kernelOlder = lib.versionOlder version;
       kernelAtLeast = lib.versionAtLeast version;
@@ -97,6 +104,7 @@ in
       isHardened = false;
       isLibre = false;
       target = "bzImage";
+      buildDTBs = false;
       dev = throw "eac: CachyOS's signed kernel has no headers for building modules.";
     };
 

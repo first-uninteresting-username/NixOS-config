@@ -188,8 +188,7 @@ mkModule {
       modulesLoad =
         pkgs.runCommand "eac-modules-load.conf" {
           nativeBuildInputs = [pkgs.kmod];
-          text = config.environment.etc."modules-load.d/nixos.conf".text;
-          passAsFile = ["text"];
+          modules = config.environment.etc."modules-load.d/nixos.conf".source;
         } ''
           while read -r module; do
             case "$module" in
@@ -202,7 +201,7 @@ mkModule {
                 fi
                 ;;
             esac
-          done < "$textPath" > $out
+          done < "$modules" > $out
         '';
 
       # The EAC path: this configuration on CachyOS's signed kernel with the options that Easy
@@ -217,8 +216,8 @@ mkModule {
             }
           ];
         }).config.system.build.toplevel;
-    in
-      lib.mkMerge [
+    in {
+      config = lib.mkMerge [
         {
           environment.systemPackages = [packages.default packages.status];
         }
@@ -308,6 +307,7 @@ mkModule {
           };
         })
       ];
+    };
   };
 
   docs = ''
