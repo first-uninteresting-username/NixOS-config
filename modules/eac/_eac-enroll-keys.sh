@@ -20,7 +20,7 @@ secure_boot=$(jq -r '.secure_boot' <<<"$status")
 if [ "$setup_mode" != true ]; then
   # In user mode, db only changes when sbctl's KEK is enrolled. sbctl does not deduplicate
   # certificates and firmware space is limited, so check db first.
-  sbctl --quiet export-enrolled-keys --dir "$tmp/enrolled" >/dev/null
+  sbctl --disable-landlock --quiet export-enrolled-keys --dir "$tmp/enrolled" >/dev/null
   for der in "$tmp"/enrolled/DB/*.der; do
     if [ -f "$der" ] && cmp -s "$der" "$EAC_CA_DER"; then
       echo "The CachyOS EAC CA is already enrolled."

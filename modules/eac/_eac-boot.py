@@ -63,49 +63,74 @@ def write_if_changed(target: Path, text: str) -> None:
     os.replace(temporary, target)
 
 
+def efibootmgr_listing(efibootmgr: str) -> str:
+    return subprocess.run([efibootmgr], check=True, capture_output=True, text=True).stdout
+
+
+def entry_number(listing: str, label: str) -> str | None:
+    match = re.search(rf"^Boot([0-9A-Fa-f]{{4}})\*? {re.escape(label)}(\t|\s|$)", listing, re.M)
+    return match.group(1) if match else None
+
+
 def firmware_entry(esp: Path, directory: str, label: str, efibootmgr: str) -> None:
-    """Create the firmware boot entry once, without adding it to BootOrder."""
+    """Create the firmware boot entry and append it to BootOrder when it is missing there.
+
+    Some firmware, OVMF among it, deletes entries that BootOrder does not list. Appending
+    keeps the normal boot entry first, so the EAC path only starts through BootNext.
+    """
     try:
-        listing = subprocess.run(
-            [efibootmgr], check=True, capture_output=True, text=True
-        ).stdout
+        listing = efibootmgr_listing(efibootmgr)
     except (OSError, subprocess.CalledProcessError) as error:
         warn(f"cannot read the firmware boot entries ({error}); create '{label}' later")
         return
-    if re.search(rf"^Boot[0-9A-Fa-f]{{4}}\*? {re.escape(label)}(\t|\s|$)", listing, re.M):
+    number = entry_number(listing, label)
+    if number is None:
+        source = subprocess.run(
+            ["findmnt", "--noheadings", "--output", "SOURCE", "--target", str(esp)],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        name = Path(os.path.realpath(source)).name
+        disk = subprocess.run(
+            ["lsblk", "--noheadings", "--nodeps", "--output", "PKNAME", f"/dev/{name}"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        partition = Path(f"/sys/class/block/{name}/partition").read_text().strip()
+        loader = f"\\EFI\\{directory}\\systemd-bootx64.efi"
+        subprocess.run(
+            [
+                efibootmgr,
+                "--create-only",
+                "--disk",
+                f"/dev/{disk}",
+                "--part",
+                partition,
+                "--label",
+                label,
+                "--loader",
+                loader,
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        print(f"eac-boot: created the firmware boot entry '{label}'")
+        listing = efibootmgr_listing(efibootmgr)
+        number = entry_number(listing, label)
+        if number is None:
+            warn(f"the firmware did not keep the boot entry '{label}'")
+            return
+
+    match = re.search(r"^BootOrder: ([0-9A-Fa-f,]*)$", listing, re.M)
+    order = [n for n in (match.group(1).split(",") if match else []) if n]
+    if number.upper() in (n.upper() for n in order):
         return
-    source = subprocess.run(
-        ["findmnt", "--noheadings", "--output", "SOURCE", "--target", str(esp)],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    name = Path(os.path.realpath(source)).name
-    disk = subprocess.run(
-        ["lsblk", "--noheadings", "--nodeps", "--output", "PKNAME", f"/dev/{name}"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    partition = Path(f"/sys/class/block/{name}/partition").read_text().strip()
-    loader = f"\\EFI\\{directory}\\systemd-bootx64.efi"
+    order.append(number)
     subprocess.run(
-        [
-            efibootmgr,
-            "--create-only",
-            "--disk",
-            f"/dev/{disk}",
-            "--part",
-            partition,
-            "--label",
-            label,
-            "--loader",
-            loader,
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
+        [efibootmgr, "--bootorder", ",".join(order)], check=True, stdout=subprocess.DEVNULL
     )
-    print(f"eac-boot: created the firmware boot entry '{label}'")
 
 
 def install(args: argparse.Namespace) -> None:
