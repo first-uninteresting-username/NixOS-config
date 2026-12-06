@@ -31,6 +31,9 @@ mkModule {
     replaces it.
     The OpenCode wrapper exports `EXA_API_KEY` from `exaApiKeyPath` when the file is readable
     and the variable is unset, so the built-in `websearch` tool uses the Exa key.
+    OpenCode denies the claude.ai skills that Claude Code syncs into `~/.claude/skills` and
+    that only work in Claude apps (`built-in-browser`, `chrome-browser`, `computer-use`,
+    `docs`, `import-memory`, `morning`), so they stay out of its system prompt.
 
     OpenCode has a `local` primary agent for small local models. It denies every tool from
     the servers in `programs.mcp.servers`, Code Mode, and OpenCode's automation, media
@@ -279,6 +282,23 @@ mkModule {
         fi
       '';
 
+      # OpenCode also loads the claude.ai skills that Claude Code syncs into ~/.claude/skills.
+      # These need Claude app tools or claude.ai connectors, so OpenCode denies them, which
+      # also removes them from the skill list in its system prompt.
+      claudeOnlySkillDenies =
+        map (resource: {
+          action = "skill";
+          inherit resource;
+          effect = "deny";
+        }) [
+          "built-in-browser"
+          "chrome-browser"
+          "computer-use"
+          "docs"
+          "import-memory"
+          "morning"
+        ];
+
       withAgentsFallback = package: name: fallback: extraRun:
         pkgs.symlinkJoin {
           inherit (package) name;
@@ -323,11 +343,14 @@ mkModule {
             (mcpArgs + opencodeArgs + opencodeMcp + opencodeExaKey);
           enable = true;
           enableMcpIntegration = true;
+          settings.permissions = claudeOnlySkillDenies;
           settings.agents.local = {
             description = "Built-in tools only, without MCP tools or Code Mode, for local models";
             mode = "primary";
+            # Agent permissions replace the top-level list, so the skill denials repeat here.
             permissions =
-              map (name: deny "${mcpActionPrefix name}_*")
+              claudeOnlySkillDenies
+              ++ map (name: deny "${mcpActionPrefix name}_*")
               (lib.attrNames config.programs.mcp.servers)
               # Without Code Mode, OpenCode lists the tools it wrapped directly; these extra
               # OpenCode tools are denied too, so only the core coding tools remain.
