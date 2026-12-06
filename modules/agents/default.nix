@@ -13,6 +13,13 @@ mkModule {
     for example with a relative OpenCode directory argument. Claude Code's `-p`/`--print` also
     stays. The wrapper removes `--here` before starting the agent.
     Both agents load the MCP servers that other modules declare in `programs.mcp.servers`.
+    A server declared with `enabled = false` is optional: neither agent loads it unless the
+    session names it with the wrapper-only `--mcp` flag, for example `claude --mcp rea` or
+    `opencode --mcp rea,other run "…"`. The flag takes comma-separated names, can be repeated,
+    and also accepts `--mcp=name`; `--mcp` alone lists the optional servers. Claude Code gets
+    each named server through `--mcp-config=FILE`. OpenCode gets them through
+    `OPENCODE_CONFIG_CONTENT`, so the session runs with `--standalone` and cannot be combined
+    with `--server`.
     In `~/Agents` and its subdirectories, both agents run tools without permission prompts:
     Claude Code starts in bypass permissions mode unless another permission mode is passed,
     and OpenCode interactive and `run` sessions auto-approve permissions that are not
@@ -44,6 +51,13 @@ mkModule {
       fallback = import ./_fallback.nix {
         inherit lib;
         stayFlags = ["-p" "--print"];
+      };
+    };
+    mcp-flag = import ./_checks/mcp.nix {
+      inherit pkgs;
+      mcpArgs = import ./_mcp.nix {
+        inherit lib;
+        servers = ["ghidra" "rea"];
       };
     };
   };
@@ -193,6 +207,78 @@ mkModule {
         effect = "deny";
       };
 
+      # Shared MCP servers declared with `enabled = false` (or `disabled = true`) are optional:
+      # neither agent loads them unless a session names them with the wrapper-only --mcp flag.
+      optionalMcpServers =
+        lib.filterAttrs (_: server: lib.hm.mcp.resolveEnabled server == false)
+        config.programs.mcp.servers;
+      defaultMcpServers = removeAttrs config.programs.mcp.servers (lib.attrNames optionalMcpServers);
+
+      mcpArgs = import ./_mcp.nix {
+        inherit lib;
+        servers = lib.attrNames optionalMcpServers;
+      };
+
+      # The same transform Home Manager applies to shared servers for Claude Code.
+      claudeMcpServer = name: server:
+        lib.hm.mcp.transformMcpServer {
+          inherit server;
+          exclude = ["enabled"];
+          extraTransforms = [
+            lib.hm.mcp.addType
+            (lib.hm.mcp.wrapEnvFilesCommand {inherit pkgs name;})
+          ];
+        };
+
+      # Each named server is passed as its own `--mcp-config=FILE`. The `=` form matters:
+      # `--mcp-config` takes several values, so `--mcp-config FILE` would swallow a prompt.
+      claudeMcp = ''
+        for agentsMcpName in $agentsMcpServers; do
+          case $agentsMcpName in
+            ${lib.concatStrings (lib.mapAttrsToList (name: server: ''
+            ${lib.escapeShellArg name}) set -- --mcp-config=${(pkgs.formats.json {}).generate "claude-mcp-${name}.json" {
+              mcpServers.${name} = claudeMcpServer name server;
+            }} "$@" ;;
+          '')
+          optionalMcpServers)}
+          esac
+        done
+      '';
+
+      # OpenCode receives optional servers with `enabled = false` in its generated
+      # configuration. --mcp re-enables the named ones through OPENCODE_CONFIG_CONTENT, which
+      # only a private server started by this process reads, so the run uses --standalone.
+      opencodeConfigFile =
+        config.xdg.configFile."opencode/${
+          if config.programs.opencode.mutableSettings
+          then "home-manager.json"
+          else "opencode.json"
+        }".source;
+      opencodeMcp = ''
+        if [ -n "$agentsMcpServers" ]; then
+          agentsMcpStandalone=0
+          for agentsMcpArg in "$@"; do
+            case $agentsMcpArg in
+              --standalone) agentsMcpStandalone=1 ;;
+              --server|--server=*)
+                echo "--mcp needs a private OpenCode server and cannot be combined with --server" >&2
+                exit 2
+                ;;
+            esac
+          done
+          if [ "$agentsMcpStandalone" = 0 ]; then
+            set -- "$@" --standalone
+          fi
+          agentsMcpBase=''${OPENCODE_CONFIG_CONTENT-}
+          [ -n "$agentsMcpBase" ] || agentsMcpBase='{}'
+          # shellcheck disable=SC2086
+          OPENCODE_CONFIG_CONTENT=$(${lib.getExe pkgs.jq} -c --argjson base "$agentsMcpBase" \
+            '$base * {mcp: (.mcp | with_entries(select(.key | IN($ARGS.positional[])) | .value.enabled = true))}' \
+            ${opencodeConfigFile} --args $agentsMcpServers)
+          export OPENCODE_CONFIG_CONTENT
+        fi
+      '';
+
       withAgentsFallback = package: name: fallback: extraRun:
         pkgs.symlinkJoin {
           inherit (package) name;
@@ -234,7 +320,7 @@ mkModule {
         opencode = {
           package =
             withAgentsFallback llmAgents.opencode2 "opencode2" opencodeFallback
-            (opencodeArgs + opencodeExaKey);
+            (mcpArgs + opencodeArgs + opencodeMcp + opencodeExaKey);
           enable = true;
           enableMcpIntegration = true;
           settings.agents.local = {
@@ -257,8 +343,11 @@ mkModule {
           enable = true;
           package =
             withAgentsFallback llmAgents.claude-code "claude" claudeFallback
-            (claudeBypass + claudeNode);
-          enableMcpIntegration = true;
+            (mcpArgs + claudeMcp + claudeBypass + claudeNode);
+          # Home Manager's integration would also put optional servers into the generated
+          # plugin, where `disabledMcpjsonServers` does not reach them, so only the default
+          # servers are passed, with the same transform.
+          mcpServers = lib.mapAttrs claudeMcpServer defaultMcpServers;
         };
       };
 
