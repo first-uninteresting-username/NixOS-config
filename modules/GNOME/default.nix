@@ -342,6 +342,11 @@ mkModule {
           "org/gnome/shell/keybindings" = {
             screenshot = [];
             show-screenshot-ui = [];
+            # Free <Super>1-4 for switch-to-workspace-N instead of launching dock apps
+            switch-to-application-1 = [];
+            switch-to-application-2 = [];
+            switch-to-application-3 = [];
+            switch-to-application-4 = [];
           };
           # Twice-yearly "donate to GNOME" notification
           "org/gnome/settings-daemon/plugins/housekeeping" = {
