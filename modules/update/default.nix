@@ -122,7 +122,13 @@ mkModule {
     system,
     ...
   }:
-    lib.optionalAttrs (system == "x86_64-linux") {
-      default = (import ./_checks/default.nix {inherit self inputs lib pkgs;}).check;
-    };
+    lib.optionalAttrs (system == "x86_64-linux") (let
+      fixture = import ./_checks/default.nix {inherit self inputs lib pkgs;};
+    in {
+      default = fixture.check;
+      regression = import ../../lib/checks/expect-regression.nix {inherit pkgs;} {
+        test = fixture.regression;
+        marker = "upgrade-failure-propagation";
+      };
+    });
 }

@@ -39,13 +39,18 @@ mkModule {
       '';
     }
     # The VM check needs KVM, which CI only provides on x86_64-linux.
-    // lib.optionalAttrs (system == "x86_64-linux") {
-      exclude-ai-sessions =
-        (import ./_checks/exclude-ai.nix {
-          inherit pkgs;
-          package = packages.default;
-        }).check;
-    };
+    // lib.optionalAttrs (system == "x86_64-linux") (let
+      fixture = import ./_checks/exclude-ai.nix {
+        inherit pkgs;
+        package = packages.default;
+      };
+    in {
+      exclude-ai-sessions = fixture.check;
+      exclude-ai-sessions-regression = import ../../lib/checks/expect-regression.nix {inherit pkgs;} {
+        test = fixture.regression;
+        marker = "wakatime-exclude-ai-session";
+      };
+    });
   state = {
     home.directories = [".wakatime"];
   };
