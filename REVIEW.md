@@ -18,10 +18,9 @@ nix flake check --no-build
 git diff --check
 ```
 
-Basic CI also runs Deadnix, Statix, and Node branch-policy tests.
-Selected library evaluation jobs run `lib/modules/tests/run.py --system <system>`.
-CI checks formatting and lints without modifying files;
-intentional placeholders in the host and module templates are excluded from lint checks.
+Basic CI also builds the `lint` check (Alejandra, Deadnix, Statix), runs
+`lib/modules/tests/run.py`, and runs the Node branch-policy tests. The lint check does not modify
+files; intentional placeholders in the host and module templates are excluded from it.
 
 Evaluation does not run VM tests. Build affected packages, documentation, and behavioral
 checks when relevant. Build changed hosts with `nixos-rebuild build --flake .#<host>` when
@@ -40,7 +39,7 @@ the `rebuild` helper for validation; that helper boots remote `main`.
   `arguments/`. Companion Nix sources and fixtures use underscore-prefixed paths.
 - [ ] Module, host, argument, and final package/check export names remain unique.
   `flake.nix` takes its outputs from registry discovery. `github-actions/` only derives CI
-  matrices and the opt-in regression outputs from the registry; it does not replace discovery.
+  matrices from the registry; it does not replace discovery.
 
 ## Hosts and arguments
 
@@ -96,10 +95,10 @@ the `rebuild` helper for validation; that helper boots remote `main`.
   full validation, host builds, ISO tests, caching, diagnostics, and failure logs remain available.
 - [ ] The required `all-systems-passed` aggregate fails on discovery failures and unexpected
   skips. Only explicitly empty selections skip their build tier.
-- [ ] Intentional regressions stay outside normal checks. Proof runs first pass the positive
-  control, then detect the intended assertion failure rather than a fetch or setup error.
+- [ ] Intentional regressions only run through `lib/checks/expect-regression.nix`, which requires
+  the intended assertion failure rather than a fetch or setup error.
 - [ ] Workflow actions are pinned by SHA. Untrusted PR code does not receive write credentials;
-  merge policy verifies trusted identities and the current immutable head revision.
+  only the scheduled `flake.lock` PR merges automatically, gated by the ruleset's required check.
 
 ## Security and system behavior
 
@@ -115,8 +114,8 @@ the `rebuild` helper for validation; that helper boots remote `main`.
 
 - [ ] User-facing changes update relevant guidance in active voice with language-tagged
   code blocks and headings without trailing punctuation. Verify changed local links.
-- [ ] `docs/module-reference.md` is generated from common arguments; regenerate it after relevant
-  changes. Do not edit it manually or change `docs/usage.md` without an explicit request.
+- [ ] `docs/module-reference.md` is generated from common arguments when the site builds and is
+  not committed. Do not change `docs/usage.md` without an explicit request.
 - [ ] Every host installs local documentation. Selected content, alphabetical imperative
   steps, `open-docs` in Lynx, and the desktop entry remain usable without a web server.
   Documentation never includes secret values or executes imperative steps.

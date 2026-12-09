@@ -140,7 +140,7 @@
   in {
     inherit (registry) nixosModules homeModules nixosConfigurations homeConfigurations;
     inherit (registry) packages checks;
-    inherit (ci) githubActions hosts regressionChecks;
+    inherit (ci) githubActions hosts;
     inherit (deployment) deploy;
     apps = lib.genAttrs systems (system:
       deployment.apps.${system}

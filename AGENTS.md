@@ -144,7 +144,8 @@ Every new or edited Nix file starts with the license header:
 ```
 
 - Format with Alejandra (the flake formatter and devenv Git hook). Format only affected files.
-- CI also runs Deadnix and Statix (`statix.toml`); keep new code free of their warnings.
+- The `lint` check also runs Deadnix and Statix (`statix.toml`); keep new code free of their
+  warnings.
 - Use camelCase for new internal attributes and kebab-case for new filenames. Keep established
   exported names (`IDE`, `DE`, `llama-cpp`, `networking-desktop`) and upstream option names.
 - Use explicit `lib.*` references; never add a top-level `with lib;`. Aim for lines under
@@ -158,8 +159,8 @@ Every new or edited Nix file starts with the license header:
 - Keep `docs/` general: concepts, workflows, and conventions. Per-module details and module
   relationships belong in the module's own code or documentation.
 - Do not edit `docs/usage.md` unless the user explicitly asks.
-- `docs/module-reference.md` is generated from `arguments/` by `modules/module-docs/`. Never
-  edit it by hand; after changing common arguments, run `nix run .#module-docs-update`.
+- `docs/module-reference.md` is generated from `arguments/` by `modules/module-docs/` when the
+  documentation site builds, and is not committed. Preview it with `nix run .#module-docs-update`.
 - Follow a local `CONVENTIONS.md` if present. Use active voice, simple present tense, headings
   without trailing punctuation, and language-tagged code blocks.
 

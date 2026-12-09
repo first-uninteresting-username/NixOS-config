@@ -12,12 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    uses: ./.github/workflows/flake-check.yaml
-
   update:
     runs-on: ubuntu-latest
-    needs: check
     permissions:
       contents: write
       pull-requests: write
@@ -26,23 +22,10 @@ jobs:
         with:
           token: ${{ secrets.PAT }}
 
-      - name: Read Nix config
-        shell: bash
-        run: |
-          {
-            echo 'NIX_CONF<<EOF'
-            cat .github/nix.conf
-            echo 'EOF'
-          } >> "$GITHUB_ENV"
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: ./.github/actions/setup-nix
         with:
-          extra-conf: ${{ env.NIX_CONF }}
-
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
-        with:
-          name: matrix
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
-          installCommand: "nix profile add nixpkgs#cachix"
+          cachix: true
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Update flake.lock
         run: nix flake update
@@ -53,6 +36,7 @@ jobs:
           git diff --exit-code flake.lock || echo "changed=true" >> $GITHUB_OUTPUT
 
       - name: Open PR if changed
+        id: cpr
         if: steps.changes.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
@@ -61,14 +45,23 @@ jobs:
           title: "chore(deps): flake.lock update"
           body: |
             Automated `flake.lock` update via `nix flake update`.
-            Please review input changes before merging.
+            GitHub merges it once the required `all-systems-passed` check succeeds.
           branch: "chore(deps)/flake-lock-update"
           delete-branch: true
           labels: dependencies
 
+      # The ruleset's required all-systems-passed check gates the merge. The PAT makes the
+      # merge commit trigger push workflows on main.
+      - name: Enable auto-merge
+        if: steps.cpr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.PAT }}
+          PR: ${{ steps.cpr.outputs.pull-request-number }}
+        run: gh pr merge "$PR" --auto --merge
+
   report-failure:
     runs-on: ubuntu-latest
-    needs: [check, update]
+    needs: update
     if: always() && failure()
     permissions:
       contents: read
@@ -92,7 +85,7 @@ jobs:
               `**Run:** [${context.runId}](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})\n` +
               `**Triggered by:** \`${context.eventName}\`\n` +
               `**Date:** ${new Date().toUTCString()}\n\n` +
-              `The flake check or update process failed. Check the run logs above for details.`;
+              `The update process failed. Check the run logs above for details.`;
 
             if (existing) {
               await github.rest.issues.createComment({

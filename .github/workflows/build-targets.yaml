@@ -41,34 +41,11 @@ jobs:
         with:
           hatchet-protocol: cleave
 
-      - name: Configure Nix and VM acceleration
-        shell: bash
-        env:
-          ENABLE_KVM: ${{ matrix.type == 'checks' && matrix.system == 'x86_64-linux' }}
-        run: |
-          set -Eeuo pipefail
-          if [[ "$ENABLE_KVM" == true ]]; then
-            test -c /dev/kvm
-            sudo chmod a+rw /dev/kvm
-          fi
-          {
-            echo 'NIX_CONF<<EOF'
-            cat .github/nix.conf
-            if [[ "$ENABLE_KVM" == true ]]; then
-              echo 'system-features = benchmark big-parallel nixos-test kvm'
-            fi
-            echo 'EOF'
-          } >> "$GITHUB_ENV"
-
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: ./.github/actions/setup-nix
         with:
-          extra-conf: ${{ env.NIX_CONF }}
-
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
-        with:
-          name: matrix
-          authToken: ${{ inputs.cache-write && secrets.CACHIX_AUTH_TOKEN || '' }}
-          installCommand: "nix profile add nixpkgs#cachix"
+          kvm: ${{ matrix.type == 'checks' && matrix.system == 'x86_64-linux' }}
+          cachix: true
+          cachix-auth-token: ${{ inputs.cache-write && secrets.CACHIX_AUTH_TOKEN || '' }}
 
       - name: Build target and skip cached outputs
         shell: bash
@@ -84,16 +61,6 @@ jobs:
             args+=(--cachix-cache matrix)
           fi
           nix run github:Mic92/nix-fast-build -- "${args[@]}" 2>&1 | tee logs/build.log
-
-      - name: Validate module-library diagnostics
-        if: matrix.type == 'checks' && matrix.name == 'module-library-evaluation'
-        shell: bash
-        env:
-          CHECK_SYSTEM: ${{ matrix.system }}
-        run: |
-          set -Eeuo pipefail
-          python3 lib/modules/tests/run.py --system "$CHECK_SYSTEM" \
-            2>&1 | tee logs/module-library.log
 
       - name: Collect derivation failure logs
         if: failure()
