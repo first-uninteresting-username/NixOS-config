@@ -23,14 +23,6 @@ _: {
                 ];
               };
             };
-            swap = {
-              size = "8G";
-              type = "8200";
-              content = {
-                type = "swap";
-                resumeDevice = false;
-              };
-            };
             root = {
               size = "100%";
               content = {
@@ -52,15 +44,6 @@ _: {
                   };
                   "@persist" = {
                     mountpoint = "/persist";
-                    mountOptions = [
-                      "compress=zstd"
-                      "noatime"
-                      "space_cache=v2"
-                      "discard=async"
-                    ];
-                  };
-                  "@snapshots" = {
-                    mountpoint = "/.snapshots";
                     mountOptions = [
                       "compress=zstd"
                       "noatime"
