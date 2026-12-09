@@ -25,23 +25,10 @@ jobs:
         with:
           token: ${{ secrets.PAT }}
 
-      - name: Read Nix config
-        shell: bash
-        run: |
-          {
-            echo 'NIX_CONF<<EOF'
-            cat .github/nix.conf
-            echo 'EOF'
-          } >> "$GITHUB_ENV"
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: ./.github/actions/setup-nix
         with:
-          extra-conf: ${{ env.NIX_CONF }}
-
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
-        with:
-          name: matrix
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
-          installCommand: "nix profile add nixpkgs#cachix"
+          cachix: true
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       # The runner rolls back a failed package, so successful updates still reach the PR.
       - name: Update packages
