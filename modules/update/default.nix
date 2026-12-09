@@ -25,6 +25,22 @@ mkModule {
         flake = flakeRef;
       };
 
+      # angrr expires old auto GC roots (build results, direnv shells) before nh collects
+      # garbage; nh keeps owning profile generations.
+      services.angrr = {
+        enable = true;
+        settings.temporary-root-policies = {
+          direnv = {
+            path-regex = "/\\.direnv/";
+            period = "7d";
+          };
+          result = {
+            path-regex = "/result[^/]*$";
+            period = "7d";
+          };
+        };
+      };
+
       environment = {
         systemPackages = [
           packages.rebuild
@@ -44,6 +60,12 @@ mkModule {
       };
 
       systemd = {
+        # The upstream nix-gc.service hook does not apply because nh replaces nix.gc.
+        services.angrr = {
+          wantedBy = ["nh-clean.service"];
+          before = ["nh-clean.service"];
+        };
+
         timers.nh-clean = lib.mkForce {
           wantedBy = ["timers.target"];
           timerConfig = {
