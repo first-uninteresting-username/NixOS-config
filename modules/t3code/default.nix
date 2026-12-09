@@ -29,6 +29,23 @@ mkModule {
           (pkgs.writeShellScriptBin "opencode" ''exec opencode2 "$@"'')
         ];
       };
+
+      # T3 Code rewrites settings.json at runtime, so the fx instance is merged in before the
+      # server starts instead of linking the file.
+      enableFx = pkgs.writeShellScript "t3code-enable-fx" ''
+        set -eu
+        settings="$HOME/.t3/userdata/settings.json"
+        mkdir -p "$(dirname "$settings")"
+        [ -s "$settings" ] || echo '{}' > "$settings"
+        if ! ${lib.getExe pkgs.jq} empty "$settings" 2>/dev/null; then
+          echo "Skipping fx provider: $settings is not valid JSON" >&2
+          exit 0
+        fi
+        tmp="$(mktemp "$settings.XXXXXX")"
+        ${lib.getExe pkgs.jq} '.providerInstances.fx += {driver: "fx", enabled: true}' \
+          "$settings" > "$tmp"
+        mv "$tmp" "$settings"
+      '';
     in {
       # The `t3` CLI mints pairing tokens for the running server.
       home.packages = [t3code];
@@ -40,6 +57,7 @@ mkModule {
           Environment = [
             "PATH=${config.home.profileDirectory}/bin:/run/wrappers/bin:/run/current-system/sw/bin"
           ];
+          ExecStartPre = "${enableFx}";
           # Without --base-dir, t3 keeps separate data per git worktree it runs in.
           ExecStart = lib.concatStringsSep " " [
             (lib.getExe t3code)
@@ -55,7 +73,9 @@ mkModule {
     Runs the T3 Code server, a web GUI for coding agents, as a user service on
     `127.0.0.1:3773`. The `agents` and `t3code` IDs together enable it; the server drives the
     agent CLIs that the `agents` module installs, not copies bundled with T3 Code; `opencode`
-    runs the installed `opencode2`. User lingering starts the service at boot.
+    runs the installed `opencode2`. The service enables T3 Code's built-in fx provider before
+    each start by merging `providerInstances.fx` into `~/.t3/userdata/settings.json`, so
+    turning fx off in the UI lasts only until the next restart. User lingering starts the service at boot.
     Data in `~/.t3` persists when preservation is enabled.
   '';
   imperativeSteps = ''
