@@ -19,15 +19,13 @@ mkModule {
     }: let
       jq = lib.getExe pkgs.jq;
 
-      # Freehand reads MCP servers only from its own config.json. It gets every server the agent
-      # modules declare: the shared ones in `programs.mcp.servers`, optional ones included, and
-      # those only Claude Code has. A session sees only their names, so optional servers cost
-      # no context here.
-      sources =
-        config.programs.mcp.servers
-        // removeAttrs config.programs.claude-code.mcpServers
-        (lib.attrNames config.programs.mcp.servers);
-      names = lib.attrNames sources;
+      # Freehand gets the servers the agent modules declare: the shared ones in
+      # `programs.mcp.servers` and those only Claude Code has. Shared servers declared with
+      # `enabled = false` stay optional, as for the other agents: only a session started with
+      # the wrapper-only --mcp flag gets them.
+      shared = config.programs.mcp.servers;
+      sources = shared // removeAttrs config.programs.claude-code.mcpServers (lib.attrNames shared);
+      isOptional = name: shared ? ${name} && lib.hm.mcp.resolveEnabled shared.${name} == false;
       var = index: suffix: "FREEHAND_MCP_${toString index}_${suffix}";
 
       # `{file:PATH}` in a header or environment value becomes `''${VAR}`, which Freehand reads
@@ -69,6 +67,7 @@ mkModule {
           toAttrs = entries: lib.listToAttrs (map (e: lib.nameValuePair e.key e.value) entries);
         in {
           inherit name helper index;
+          optional = isOptional name;
           spec =
             if (server.url or null) != null
             then
@@ -86,32 +85,41 @@ mkModule {
             (lib.optionals (helper == null) headers) ++ env
           );
         })
-        names;
+        (lib.attrNames sources);
+      defaults = lib.filter (s: !s.optional) servers;
+      optionals = lib.filter (s: s.optional) servers;
 
-      managed = (pkgs.formats.json {}).generate "freehand-mcp-servers.json" (
-        lib.listToAttrs (map (s: lib.nameValuePair s.name s.spec) servers)
-      );
+      mcpArgs = import ../agents/_mcp.nix {
+        inherit lib;
+        servers = map (s: s.name) optionals;
+      };
 
-      # A Claude Code headersHelper prints a JSON object of headers. Each value is exported as
-      # its own variable, and config.json names the variables, so no secret is written to it.
-      helperHeaders = s: ''
-        if freehandHeaders=$(${s.helper} 2>/dev/null) &&
-          freehandHeaders=$(printf '%s' "$freehandHeaders" | ${jq} -ce 'objects | with_entries(.value |= tostring)'); then
-          eval "$(printf '%s' "$freehandHeaders" | ${jq} -r --arg prefix ${var s.index "HEADER_"} \
-              'to_entries | to_entries[] | "export \($prefix)\(.key)=\(.value.value | @sh)"')"
-          freehandManaged=$(printf '%s' "$freehandManaged" | ${jq} -c --arg name ${lib.escapeShellArg s.name} \
-            --arg prefix ${var s.index "HEADER_"} --argjson headers "$freehandHeaders" \
-            '.[$name].headers = ($headers | to_entries | to_entries
-              | map({key: .value.key, value: "''${\($prefix)\(.key)}"}) | from_entries)')
-        fi
-      '';
+      # Exports a server's secrets and puts its spec into the JSON object held by `target`. A
+      # Claude Code headersHelper prints a JSON object of headers: each value is exported as its
+      # own variable, and the spec names the variables, so no secret is written to a file.
+      addServer = target: s:
+        ''
+          ${s.exports}
+          ${target}=$(printf '%s' "''$${target}" | ${jq} -c --arg name ${lib.escapeShellArg s.name} \
+            --argjson spec ${lib.escapeShellArg (builtins.toJSON s.spec)} '.[$name] = $spec')
+        ''
+        + lib.optionalString (s.helper != null) ''
+          if freehandHeaders=$(${s.helper} 2>/dev/null) &&
+            freehandHeaders=$(printf '%s' "$freehandHeaders" | ${jq} -ce 'objects | with_entries(.value |= tostring)'); then
+            eval "$(printf '%s' "$freehandHeaders" | ${jq} -r --arg prefix ${var s.index "HEADER_"} \
+                'to_entries | to_entries[] | "export \($prefix)\(.key)=\(.value.value | @sh)"')"
+            ${target}=$(printf '%s' "''$${target}" | ${jq} -c --arg name ${lib.escapeShellArg s.name} \
+              --arg prefix ${var s.index "HEADER_"} --argjson headers "$freehandHeaders" \
+              '.[$name].headers = ($headers | to_entries | to_entries
+                | map({key: .value.key, value: "''${\($prefix)\(.key)}"}) | from_entries)')
+          fi
+        '';
 
       setup = ''
-        freehandManaged=$(cat ${managed})
-        ${lib.concatMapStrings (s: s.exports) servers}
-        ${lib.concatMapStrings helperHeaders (lib.filter (s: s.helper != null) servers)}
+        freehandManaged='{}'
+        ${lib.concatMapStrings (addServer "freehandManaged") defaults}
 
-        # Merge the declared servers into config.json, replacing the ones the last run added
+        # Merge the default servers into config.json, replacing the ones the last run added
         # and keeping servers and settings added in Freehand itself. Only a changed file is
         # written, through a rename, so a concurrent reader never sees half of it.
         freehandHome=''${FREEHAND_HOME:-$HOME/.freehand}
@@ -131,6 +139,25 @@ mkModule {
           fi
           printf '%s' "$freehandManaged" | ${jq} -c keys >"$freehandNames"
         fi
+
+        # Optional servers named with --mcp exist only in this process and its children, such
+        # as the model's commands and persistent server daemons, through FREEHAND_NIX_MCP_SERVERS.
+        # A nested `freehand` adds to the inherited set instead of replacing it.
+        freehandOptional=''${FREEHAND_NIX_MCP_SERVERS:-'{}'}
+        for agentsMcpName in $agentsMcpServers; do
+          case $agentsMcpName in
+            ${lib.concatMapStrings (s: ''
+            ${lib.escapeShellArg s.name})
+              ${addServer "freehandOptional" s}
+              ;;
+          '')
+          optionals}
+          esac
+        done
+        if [ "$freehandOptional" != '{}' ]; then
+          FREEHAND_NIX_MCP_SERVERS=$freehandOptional
+          export FREEHAND_NIX_MCP_SERVERS
+        fi
       '';
     in {
       home.packages = [
@@ -141,7 +168,7 @@ mkModule {
           postBuild = ''
             rm "$out/bin/freehand"
             cp ${pkgs.writeShellScript "freehand" ''
-              ${setup}
+              ${mcpArgs + setup}
               exec ${lib.getExe packages.default} "$@"
             ''} "$out/bin/freehand"
           '';
@@ -198,6 +225,28 @@ mkModule {
         }"
       ];
 
+      # Adds the servers in FREEHAND_NIX_MCP_SERVERS, which the home wrapper sets for a session
+      # started with --mcp, to those in config.json. Servers in config.json take precedence.
+      postPatch = ''
+        cat >>src/freehand/mcp.py <<'EOF'
+
+
+        _config_servers = servers
+
+
+        def servers(settings: dict[str, Any]) -> dict[str, dict[str, Any]]:
+            found = _config_servers(settings)
+            try:
+                extra = json.loads(os.environ.get("FREEHAND_NIX_MCP_SERVERS") or "{}")
+            except ValueError:
+                return found
+            if not isinstance(extra, dict):
+                return found
+            return {**found, **{k: v for k, v in _config_servers({"mcp_servers": extra}).items()
+                                if k not in found}}
+        EOF
+      '';
+
       pythonImportsCheck = ["freehand"];
 
       passthru.updateScript = pkgs.nix-update-script {extraArgs = ["--flake"];};
@@ -220,13 +269,18 @@ mkModule {
     with the user's permissions. Sign-ins, sessions and snapshots in `~/.freehand` persist
     when preservation is enabled.
 
-    Freehand gets the MCP servers that other modules declare for the agents: everything in
-    `programs.mcp.servers`, optional servers included, plus servers only Claude Code has. A
-    session is told only their names and reaches them with `freehand mcp`. The installed
+    Freehand gets the MCP servers that other modules declare for the agents: the default
+    servers in `programs.mcp.servers` plus servers only Claude Code has. The installed
     `freehand` command merges them into `mcp_servers` in `~/.freehand/config.json` on each run,
-    keeping settings and servers added in Freehand. Secret headers and environment values are
-    exported as `FREEHAND_MCP_*` variables, which the file names instead of the values.
-    Command servers run persistently, so Playwright keeps its browser between calls.
+    keeping settings and servers added in Freehand. Optional servers (`enabled = false`) never
+    go into that file: as with Claude Code and OpenCode, a session gets them only when started
+    with the wrapper-only `--mcp` flag, for example `freehand --mcp rea` or
+    `freehand --mcp=rea,vikunja web`. They then exist only for that process and its children,
+    through `FREEHAND_NIX_MCP_SERVERS`, which a small patch to Freehand reads. `--mcp` alone
+    lists them. Secret headers and environment values are exported as `FREEHAND_MCP_*`
+    variables, which the configuration names instead of the values; an optional server's
+    secrets are exported only when it is named. Command servers run persistently, so
+    Playwright keeps its browser between calls.
   '';
   imperativeSteps = ''
     Run `freehand login` to continue with a ChatGPT plan, or `freehand login openai` or
