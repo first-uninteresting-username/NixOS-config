@@ -9,7 +9,7 @@ mkModule {
     # Sign-ins, settings, sessions, transcripts and snapshots ($FREEHAND_HOME).
     home.directories = [".freehand"];
   };
-  module = _: {
+  module = {aiGatewayApiKeyPath ? "/run/secrets/AI_GATEWAY_API_KEY"}: {
     home = {
       config,
       lib,
@@ -159,6 +159,22 @@ mkModule {
           export FREEHAND_NIX_MCP_SERVERS
         fi
       '';
+
+      freehand = pkgs.writeShellScript "freehand" ''
+        ${mcpArgs + setup}
+        exec ${lib.getExe packages.default} "$@"
+      '';
+
+      # Kimi K3.1 Pro through Vercel AI Gateway's OpenAI-compatible Chat Completions API, with
+      # the gateway key the agents module decrypts. Later flags win, so `--model` still works.
+      freehandKimi = pkgs.writeShellScript "freehand-kimi" ''
+        if [ -z "''${AI_GATEWAY_API_KEY:-}" ] && [ -r ${lib.escapeShellArg aiGatewayApiKeyPath} ]; then
+          AI_GATEWAY_API_KEY=$(cat ${lib.escapeShellArg aiGatewayApiKeyPath})
+          export AI_GATEWAY_API_KEY
+        fi
+        exec ${freehand} --provider openai-chat --api-base https://ai-gateway.vercel.sh/v1 \
+          --api-key-env AI_GATEWAY_API_KEY --model moonshotai/kimi-k3.1-pro "$@"
+      '';
     in {
       home.packages = [
         (pkgs.symlinkJoin {
@@ -167,10 +183,8 @@ mkModule {
           inherit (packages.default) meta;
           postBuild = ''
             rm "$out/bin/freehand"
-            cp ${pkgs.writeShellScript "freehand" ''
-              ${mcpArgs + setup}
-              exec ${lib.getExe packages.default} "$@"
-            ''} "$out/bin/freehand"
+            cp ${freehand} "$out/bin/freehand"
+            cp ${freehandKimi} "$out/bin/freehand-kimi"
           '';
         })
       ];
@@ -281,6 +295,11 @@ mkModule {
     variables, which the configuration names instead of the values; an optional server's
     secrets are exported only when it is named. Command servers run persistently, so
     Playwright keeps its browser between calls.
+
+    `freehand-kimi` starts Freehand on Kimi K3.1 Pro (`moonshotai/kimi-k3.1-pro`) through
+    Vercel AI Gateway's OpenAI-compatible API. It takes the same arguments as `freehand`,
+    including `--mcp` and `web`, and reads the gateway key from `AI_GATEWAY_API_KEY` or the
+    file the agents module decrypts it to (`aiGatewayApiKeyPath`).
   '';
   imperativeSteps = ''
     Run `freehand login` to continue with a ChatGPT plan, or `freehand login openai` or
