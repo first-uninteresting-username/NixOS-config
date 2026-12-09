@@ -1,7 +1,6 @@
 # Module argument reference
 
-> Auto-generated from the common argument declarations in `arguments/`.
-> Run `nix run .#module-docs-update` to regenerate. Do not edit manually.
+> Generated from the common argument declarations in `arguments/`.
 
 Hosts pass these settings through `args`. Selected modules request only the
 arguments needed by their applicable system and home sections.

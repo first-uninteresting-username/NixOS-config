@@ -32,7 +32,10 @@ mkModule {
         kernelParams = ["console=tty1" "console=ttyAMA0,115200"];
       };
 
-      zramSwap.enable = true;
+      zramSwap = {
+        enable = true;
+        memoryPercent = 150;
+      };
 
       # Dedicated key from the portable USB connection kit; revoke it here if the stick is lost.
       users.users.${userName}.openssh.authorizedKeys.keys = [

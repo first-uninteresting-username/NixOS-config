@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 first-uninteresting-username
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Derive CI matrices and opt-in regression outputs from the discovered registry.
+# Derive CI matrices from the discovered registry.
 {
   inputs,
   lib,
@@ -73,6 +73,4 @@ in {
     fullMatrix.include =
       packages.include ++ tests.include ++ hosts.include ++ isos.include ++ isoTests.include;
   };
-
-  regressionChecks = import ./regression-checks.nix {inherit inputs lib;};
 }

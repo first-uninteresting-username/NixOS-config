@@ -161,7 +161,7 @@ mkModule {
     Linux binaries for x86_64 and aarch64 use upstream SHA-256 checksums.
     Run `orchard --help` for commands.
     `passthru.updateScript` uses Nixpkgs’ `nix-update-script` for both Linux architectures.
-    The scheduled package updater runs it on Mondays and Thursdays and opens an update PR.
+    The scheduled package updater runs it every 54 hours and opens an update PR.
     Run it manually from the repository with:
 
     ```sh

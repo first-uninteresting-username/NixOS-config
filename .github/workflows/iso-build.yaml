@@ -33,18 +33,7 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
 
-      - name: Read Nix config
-        shell: bash
-        run: |
-          {
-            echo 'NIX_CONF<<EOF'
-            cat .github/nix.conf
-            echo 'EOF'
-          } >> "$GITHUB_ENV"
-
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-        with:
-          extra-conf: ${{ env.NIX_CONF }}
+      - uses: ./.github/actions/setup-nix
 
       - name: Select actual ISO packages and matching boot checks
         id: matrices

@@ -51,21 +51,21 @@
     preservation.url = "github:nix-community/preservation";
 
     # No nixpkgs follows: the kernels must match Chaotic-Nyx builds to come from its cache
-    chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
+    chaotic = {
+      url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
+      # Kernels do not depend on Home Manager, so sharing it keeps the cache hits
+      inputs.home-manager.follows = "home-manager";
+    };
 
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nixflix = {
-      url = "github:kiriwalawren/nixflix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     nix-crab = {
       url = "github:first-uninteresting-username/nix-crab";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
     };
 
     llm-agents = {
@@ -140,7 +140,7 @@
   in {
     inherit (registry) nixosModules homeModules nixosConfigurations homeConfigurations;
     inherit (registry) packages checks;
-    inherit (ci) githubActions hosts regressionChecks;
+    inherit (ci) githubActions hosts;
     inherit (deployment) deploy;
     apps = lib.genAttrs systems (system:
       deployment.apps.${system}

@@ -17,3 +17,5 @@ keys.txt
 john.qcow2
 __pycache__/
 *.pyc
+# Generated when the documentation site builds; preview with `nix run .#module-docs-update`.
+docs/module-reference.md

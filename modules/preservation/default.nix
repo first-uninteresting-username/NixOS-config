@@ -121,7 +121,13 @@ mkModule {
     system,
     ...
   }:
-    lib.optionalAttrs (system == "x86_64-linux") {
-      persistence = (import ./_checks/persistence.nix {inherit self inputs lib pkgs;}).check;
-    };
+    lib.optionalAttrs (system == "x86_64-linux") (let
+      fixture = import ./_checks/persistence.nix {inherit self inputs lib pkgs;};
+    in {
+      persistence = fixture.check;
+      persistence-regression = import ../../lib/checks/expect-regression.nix {inherit pkgs;} {
+        test = fixture.regression;
+        marker = "persistence-user-state";
+      };
+    });
 }

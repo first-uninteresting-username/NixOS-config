@@ -153,9 +153,11 @@ nix build .#nixosConfigurations.armin.documentation.package
 
 Zensical builds static HTML with relative file links and bundled assets; no web server is
 required. Worker-based search is disabled for local-file access; use the page navigation
-and the browser's find command. The site follows the browser's light/dark preference and
-provides a theme toggle. The bundled NixOS snowflake supplies the favicon. Each module
-with content gets a page, and the site includes
+and the browser's find command. When the host enables Stylix, the site uses its base16
+colors, polarity, and sans-serif and monospace fonts; otherwise it follows the browser's
+light/dark preference and provides a theme toggle. A NixOS snowflake in the theme's accent
+colors (NixOS blues without Stylix) supplies the header logo, favicon, and desktop entry
+icon. Each module with content gets a page, and the site includes
 a combined imperative-steps page sorted by module name and the common-argument reference.
 Missing, null, empty, and whitespace-only content is omitted. Selection uses host IDs,
 including selected NixOS-only modules on standalone Home Manager hosts. A State page lists

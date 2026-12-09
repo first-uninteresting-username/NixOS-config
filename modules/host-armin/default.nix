@@ -19,6 +19,7 @@ mkModule {
     }: {
       zramSwap = {
         enable = true;
+        memoryPercent = 150;
       };
 
       environment.systemPackages = with pkgs; [
@@ -78,6 +79,31 @@ mkModule {
           RemainAfterExit = true;
           Type = "oneshot";
           ExecStart = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver";
+          # Sandboxed: only talks to power-profiles-daemon over D-Bus
+          PrivateDevices = true;
+          CapabilityBoundingSet = "";
+          NoNewPrivileges = true;
+          PrivateNetwork = true;
+          PrivateTmp = true;
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectKernelLogs = true;
+          ProtectControlGroups = true;
+          ProtectClock = true;
+          ProtectHostname = true;
+          ProtectProc = "invisible";
+          ProcSubset = "pid";
+          RestrictAddressFamilies = "AF_UNIX";
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          RestrictSUIDSGID = true;
+          LockPersonality = true;
+          MemoryDenyWriteExecute = true;
+          SystemCallArchitectures = "native";
+          SystemCallFilter = ["@system-service" "~@privileged @resources"];
+          UMask = "0077";
         };
       };
 

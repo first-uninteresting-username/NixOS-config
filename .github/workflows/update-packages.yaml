@@ -4,6 +4,7 @@
 
 name: Update Packages
 
+# Started every 54 hours by update-scheduler.yaml, alternating with flake-update.yaml.
 on:
   workflow_dispatch:
     inputs:
@@ -11,8 +12,6 @@ on:
         description: JSON array of package names (empty array updates all packages)
         type: string
         default: "[]"
-  schedule:
-    - cron: 0 6 * * 1,4
 
 jobs:
   update:
@@ -25,23 +24,10 @@ jobs:
         with:
           token: ${{ secrets.PAT }}
 
-      - name: Read Nix config
-        shell: bash
-        run: |
-          {
-            echo 'NIX_CONF<<EOF'
-            cat .github/nix.conf
-            echo 'EOF'
-          } >> "$GITHUB_ENV"
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: ./.github/actions/setup-nix
         with:
-          extra-conf: ${{ env.NIX_CONF }}
-
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
-        with:
-          name: matrix
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
-          installCommand: "nix profile add nixpkgs#cachix"
+          cachix: true
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       # The runner rolls back a failed package, so successful updates still reach the PR.
       - name: Update packages
@@ -61,13 +47,25 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Replace an unmerged earlier update PR instead of pushing onto it.
+      - name: Close previous update PR
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PAT }}
+          BRANCH: chore(update)/package-updates
+        run: |
+          gh pr list --head "$BRANCH" --state open --json number --jq '.[].number' |
+            while read -r pr; do
+              gh pr close "$pr" --delete-branch --comment "Superseded by a newer package update."
+            done
+
       - name: Open PR if changed
         if: steps.changes.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           token: ${{ secrets.PAT }}
           commit-message: "deps: update packages"
-          title: "chore(update): biweekly package update"
+          title: "chore(update): package update"
           body: |
             Automated package updates from each package's `passthru.updateScript`.
             See docs/package-updates.md.
