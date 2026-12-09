@@ -2,11 +2,24 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-name: Update flake.lock
+name: Scheduled updates
+
 on:
+  # Three runs a week, 56 hours apart, also across the week boundary (Fri 22:00 to Mon 06:00).
   schedule:
-    - cron: "0 6 * * 3,6"
+    - cron: "0 6 * * 1"
+    - cron: "0 14 * * 3"
+    - cron: "0 22 * * 5"
   workflow_dispatch:
+    inputs:
+      flake-lock:
+        description: Update flake.lock
+        type: boolean
+        default: true
+      packages:
+        description: JSON array of package names (empty array updates all packages)
+        type: string
+        default: "[]"
 
 permissions:
   contents: read
@@ -44,27 +57,49 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
           installCommand: "nix profile add nixpkgs#cachix"
 
+      # Update the lock first so package update scripts run against the new inputs.
       - name: Update flake.lock
+        if: github.event_name == 'schedule' || inputs.flake-lock
         run: nix flake update
+
+      # The runner rolls back a failed package, so successful updates still reach the PR.
+      - name: Update packages
+        id: packages
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ inputs.packages || '[]' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mapfile -t selected < <(jq -r '.[]' <<< "$PACKAGES")
+          nix run .#update-packages -- "${selected[@]}"
 
       - name: Check for changes
         id: changes
         run: |
-          git diff --exit-code flake.lock || echo "changed=true" >> $GITHUB_OUTPUT
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Open PR if changed
         if: steps.changes.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           token: ${{ secrets.PAT }}
-          commit-message: "deps: update flake.lock"
-          title: "chore(deps): biweekly flake.lock update"
+          commit-message: "deps: update flake.lock and packages"
+          title: "chore(deps): scheduled flake.lock and package update"
           body: |
-            Automated `flake.lock` update via `nix flake update`.
-            Please review input changes before merging.
-          branch: "chore(deps)/flake-lock-update"
+            Automated `nix flake update` and package updates from each package's
+            `passthru.updateScript` (see docs/package-updates.md).
+            Please review input and package changes before merging.
+          branch: "chore(deps)/scheduled-updates"
           delete-branch: true
           labels: dependencies
+
+      - name: Fail on unsuccessful package updates
+        if: steps.packages.outcome == 'failure'
+        run: |
+          echo "::error::Some package updates failed; see the Update packages step."
+          exit 1
 
   report-failure:
     runs-on: ubuntu-latest
@@ -85,14 +120,14 @@ jobs:
               state: 'open'
             });
 
-            const title = 'flake.lock update failed';
+            const title = 'Scheduled update failed';
             const existing = issues.find(i => i.title === title);
-            const body = `## flake.lock Update Failure\n\n` +
+            const body = `## Scheduled Update Failure\n\n` +
               `**Workflow:** ${context.workflow}\n` +
               `**Run:** [${context.runId}](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})\n` +
               `**Triggered by:** \`${context.eventName}\`\n` +
               `**Date:** ${new Date().toUTCString()}\n\n` +
-              `The flake check or update process failed. Check the run logs above for details.`;
+              `The flake check, flake.lock update, or a package update failed. Check the run logs above for details.`;
 
             if (existing) {
               await github.rest.issues.createComment({

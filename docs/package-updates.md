@@ -34,13 +34,16 @@ nix build .#orchard-cli .#checks.x86_64-linux.orchard-cli
 
 ## Scheduled updates
 
-The **Update Packages** workflow runs the same command on Mondays and Thursdays. It opens
-or updates the `chore(update)/package-updates` pull request with every successful update,
-then fails the run if any package failed. A manual run accepts a JSON array of export
-names; an empty array updates every package.
+The **Scheduled updates** workflow runs three times a week, 56 hours apart: Monday 06:00,
+Wednesday 14:00, and Friday 22:00 UTC. It runs `nix flake update` and then the same package
+update command, so update scripts see the new inputs. It opens or updates the
+`chore(deps)/scheduled-updates` pull request with the lock changes and every successful
+package update, then fails the run if any package failed. A manual run can skip the lock
+update and accepts a JSON array of export names; an empty array updates every package.
 
-Package update pull requests always need a manual merge. Automatic merging accepts only
-`flake.lock` changes; see the [checks guide](checks.md#automatic-dependency-merging).
+A pull request that contains package updates always needs a manual merge. Automatic merging
+accepts only `flake.lock` changes, so it still merges a run in which no package changed; see
+the [checks guide](checks.md#automatic-dependency-merging).
 
 ## Add an updatable package
 
