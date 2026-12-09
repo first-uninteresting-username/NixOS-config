@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 first-uninteresting-username
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Schedule updates
+
+# Cron cannot express a 27-hour period, so this checks every hour. Counting whole hours since
+# the Unix epoch, the flake.lock update starts when the count modulo 54 is 0 and the package
+# update when it is 27, so an update starts every 27 hours, alternating between the two.
+on:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the update due this hour
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          slot=$(( $(date +%s) / 3600 % 54 ))
+          case "$slot" in
+            0) workflow=flake-update.yaml ;;
+            27) workflow=update-packages.yaml ;;
+            *) echo "No update due (slot $slot of 54)."; exit 0 ;;
+          esac
+          gh workflow run "$workflow" --ref "${{ github.event.repository.default_branch }}"
+          echo "Started $workflow."

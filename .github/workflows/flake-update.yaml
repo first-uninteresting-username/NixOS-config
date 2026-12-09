@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 name: Update flake.lock
+
+# Started every 54 hours by update-scheduler.yaml, alternating with update-packages.yaml.
 on:
-  schedule:
-    - cron: "0 6 * * 3,6"
   workflow_dispatch:
 
 permissions:
@@ -58,7 +58,7 @@ jobs:
         with:
           token: ${{ secrets.PAT }}
           commit-message: "deps: update flake.lock"
-          title: "chore(deps): biweekly flake.lock update"
+          title: "chore(deps): flake.lock update"
           body: |
             Automated `flake.lock` update via `nix flake update`.
             Please review input changes before merging.

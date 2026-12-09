@@ -34,9 +34,12 @@ nix build .#orchard-cli .#checks.x86_64-linux.orchard-cli
 
 ## Scheduled updates
 
-The **Update Packages** workflow runs the same command on Mondays and Thursdays. It opens
-or updates the `chore(update)/package-updates` pull request with every successful update,
-then fails the run if any package failed. A manual run accepts a JSON array of export
+The **Update Packages** workflow runs the same command every 54 hours. The hourly
+**Schedule updates** workflow starts an update every 27 hours, alternating between the
+`flake.lock` update and the package update. When packages changed, the workflow closes an
+unmerged earlier package update pull request, deletes its branch, and opens a new
+`chore(update)/package-updates` pull request with every successful update. It then fails the
+run if any package failed. A manual run accepts a JSON array of export
 names; an empty array updates every package.
 
 Package update pull requests always need a manual merge. Automatic merging accepts only
