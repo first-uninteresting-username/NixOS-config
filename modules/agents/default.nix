@@ -6,24 +6,27 @@ mkModule {
   name = "agents";
   ids = ["agents"];
   docs = ''
-    Installs Claude Desktop and Claude Code and preserves their local configuration.
-    Claude Code and OpenCode started from a terminal outside a directory tree containing an
-    `AGENTS.md` open in `~/Agents` instead, whatever other arguments are given, including
-    prompts and subcommands. Pass `--here` to either command to stay in the current directory,
-    for example with a relative OpenCode directory argument. Claude Code's `-p`/`--print` also
-    stays. The wrapper removes `--here` before starting the agent.
-    Both agents load the MCP servers that other modules declare in `programs.mcp.servers`.
-    A server declared with `enabled = false` is optional: neither agent loads it unless the
-    session names it with the wrapper-only `--mcp` flag, for example `claude --mcp rea` or
-    `opencode --mcp rea,other run "…"`. The flag takes comma-separated names, can be repeated,
-    and also accepts `--mcp=name`; `--mcp` alone lists the optional servers. Claude Code gets
-    each named server through `--mcp-config=FILE`. OpenCode gets them through
-    `OPENCODE_CONFIG_CONTENT`, so the session runs with `--standalone` and cannot be combined
-    with `--server`.
-    In `~/Agents` and its subdirectories, both agents run tools without permission prompts:
+    Installs Claude Desktop, Claude Code, OpenCode, and fx, and preserves their local
+    configuration. Claude Code, OpenCode, and fx started from a terminal outside a directory
+    tree containing an `AGENTS.md` open in `~/Agents` instead, whatever other arguments are
+    given, including prompts and subcommands. Pass `--here` to any of these commands to stay
+    in the current directory, for example with a relative OpenCode directory argument. Claude
+    Code's `-p`/`--print` also stays, as do `fx ask`, `fx pr`, and `fx issue`. The wrapper
+    removes `--here` before starting the agent.
+    All three agents load the MCP servers that other modules declare in `programs.mcp.servers`.
+    A server declared with `enabled = false` is optional: no agent loads it unless the
+    session names it with the wrapper-only `--mcp` flag, for example `claude --mcp rea`,
+    `fx --mcp rea`, or `opencode --mcp rea,other run "…"`. The flag takes comma-separated
+    names, can be repeated, and also accepts `--mcp=name`; `--mcp` alone lists the optional
+    servers. Claude Code gets each named server through `--mcp-config=FILE`. OpenCode gets
+    them through `OPENCODE_CONFIG_CONTENT`, so the session runs with `--standalone` and cannot
+    be combined with `--server`. fx skips each optional server unless the wrapper sets its
+    `FX_MCP_ENABLE_<NAME>` variable, which the server's entry in `~/.fx/mcp.json` references.
+    In `~/Agents` and its subdirectories, the agents run tools without permission prompts:
     Claude Code starts in bypass permissions mode unless another permission mode is passed,
-    and OpenCode interactive and `run` sessions auto-approve permissions that are not
-    explicitly denied. Other directories keep the default permission behavior.
+    OpenCode interactive and `run` sessions auto-approve permissions that are not explicitly
+    denied, and fx starts in `full-access` mode unless `FX_PERMISSION_MODE` or a permission
+    flag says otherwise. Other directories keep the default permission behavior.
     The OpenCode terminal interface runs with `--standalone`, so closing the terminal also
     stops its server and sessions. Pass `--server` to attach to a running server instead.
     Other subcommands and clients such as T3 Code keep using the shared background service.
@@ -31,9 +34,22 @@ mkModule {
     replaces it.
     The OpenCode wrapper exports `EXA_API_KEY` from `exaApiKeyPath` when the file is readable
     and the variable is unset, so the built-in `websearch` tool uses the Exa key.
-    OpenCode denies the claude.ai skills that Claude Code syncs into `~/.claude/skills` and
+    OpenCode and fx deny the claude.ai skills that Claude Code syncs into `~/.claude/skills` and
     that only work in Claude apps (`built-in-browser`, `chrome-browser`, `computer-use`,
-    `docs`, `import-memory`, `morning`), so they stay out of its system prompt.
+    `docs`, `import-memory`, `morning`); OpenCode also leaves them out of its system prompt.
+
+    fx is Vercel Labs' coding agent. Home Manager links `~/.fx/mcp.json`, so `fx mcp add`
+    refuses to edit it; declare servers in `programs.mcp.servers` instead. fx gets secret
+    headers from `{file:}` references through environment variables that its wrapper reads
+    from those files: a bearer `Authorization` header through `bearer_token_env`, and other
+    headers through `''${VAR}` expansion. fx has no `headersHelper`. ACP sessions read
+    `mcp.json` without expansion, so they neither get these secrets nor skip optional servers.
+    Activation merges managed keys into the mutable `~/.fx/settings.json`: automatic upgrades
+    off, `/nix/store` as a skill symlink authority so Home Manager skills load, and the skill
+    denials. The wrapper also exports `FX_AUTO_UPGRADE=0`. With secrets enabled, sops-nix
+    decrypts `AI_GATEWAY_API_KEY` to `aiGatewayApiKeyPath`, and the wrapper exports it when
+    the file is readable and the variable is unset, so fx uses the Vercel AI Gateway key.
+    fx web search runs through AI Gateway with Exa, so it does not need the Exa key.
 
     OpenCode has a `local` primary agent for small local models. It denies every tool from
     the servers in `programs.mcp.servers`, Code Mode, and OpenCode's automation, media
@@ -73,6 +89,14 @@ mkModule {
     claude
     ```
 
+    With secrets enabled, create a Vercel AI Gateway API key and store it in sops:
+
+    ```bash
+    sops-easy secrets/secrets.yaml
+    ```
+
+    Add the key as `AI_GATEWAY_API_KEY`, then rebuild. Without secrets, run `fx login` instead.
+
     Turn off OpenCode 2 session tabs by adding this to `~/.config/opencode/cli.json`:
 
     ```json
@@ -85,6 +109,7 @@ mkModule {
     home = {
       directories = [
         ".config/opencode"
+        ".fx"
         ".local/share/opencode"
         ".config/Claude"
         ".claude"
@@ -95,12 +120,31 @@ mkModule {
       ];
     };
   };
-  module = {exaApiKeyPath ? "/run/secrets/EXA_API_KEY"}: {
-    # User settings stay mutable, so the denial lives in a managed settings drop-in.
-    nixos = {pkgs, ...}: {
-      environment.etc."claude-code/managed-settings.d/50-deny-claude-ai-exa.json".source = (pkgs.formats.json {}).generate "deny-claude-ai-exa.json" {
-        deniedMcpServers = [{serverName = "claude.ai Exa";}];
-      };
+  module = {
+    exaApiKeyPath ? "/run/secrets/EXA_API_KEY",
+    aiGatewayApiKeyPath ? "/run/secrets/AI_GATEWAY_API_KEY",
+  }: {
+    nixos = {
+      lib,
+      pkgs,
+      secretsEnable,
+      userName,
+      ...
+    }: {
+      config = lib.mkMerge [
+        {
+          # User settings stay mutable, so the denial lives in a managed settings drop-in.
+          environment.etc."claude-code/managed-settings.d/50-deny-claude-ai-exa.json".source = (pkgs.formats.json {}).generate "deny-claude-ai-exa.json" {
+            deniedMcpServers = [{serverName = "claude.ai Exa";}];
+          };
+        }
+        (lib.optionalAttrs secretsEnable {
+          sops.secrets."AI_GATEWAY_API_KEY" = {
+            path = aiGatewayApiKeyPath;
+            owner = userName;
+          };
+        })
+      ];
     };
     home = {
       config,
@@ -285,19 +329,21 @@ mkModule {
       # OpenCode also loads the claude.ai skills that Claude Code syncs into ~/.claude/skills.
       # These need Claude app tools or claude.ai connectors, so OpenCode denies them, which
       # also removes them from the skill list in its system prompt.
+      claudeOnlySkills = [
+        "built-in-browser"
+        "chrome-browser"
+        "computer-use"
+        "docs"
+        "import-memory"
+        "morning"
+      ];
       claudeOnlySkillDenies =
         map (resource: {
           action = "skill";
           inherit resource;
           effect = "deny";
-        }) [
-          "built-in-browser"
-          "chrome-browser"
-          "computer-use"
-          "docs"
-          "import-memory"
-          "morning"
-        ];
+        })
+        claudeOnlySkills;
 
       withAgentsFallback = package: name: fallback: extraRun:
         pkgs.symlinkJoin {
@@ -334,6 +380,14 @@ mkModule {
         Read `NixOS-config/AGENTS.md` before changing the configuration.
       '';
     in {
+      imports = [
+        (import ./_fx.nix {
+          inherit config lib pkgs withAgentsFallback inAgentsWorkspace mcpArgs claudeOnlySkills;
+          inherit aiGatewayApiKeyPath;
+          package = llmAgents.fx;
+        })
+      ];
+
       home.file."Agents/AGENTS.md".text = agentsGuide;
 
       programs = {
