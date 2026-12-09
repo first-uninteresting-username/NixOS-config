@@ -80,9 +80,35 @@ mkModule {
       '';
 
       systemd.services.mic-capture-unmute = {
+        # Sandboxed: reads sysfs and needs only the ALSA control devices
         serviceConfig = {
           Type = "oneshot";
           ExecStart = "${micCaptureUnmute}";
+          DevicePolicy = "closed";
+          DeviceAllow = ["char-alsa rw"];
+          CapabilityBoundingSet = "";
+          NoNewPrivileges = true;
+          PrivateNetwork = true;
+          PrivateTmp = true;
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectKernelLogs = true;
+          ProtectControlGroups = true;
+          ProtectClock = true;
+          ProtectHostname = true;
+          ProtectProc = "invisible";
+          ProcSubset = "pid";
+          RestrictAddressFamilies = "AF_UNIX";
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          RestrictSUIDSGID = true;
+          LockPersonality = true;
+          MemoryDenyWriteExecute = true;
+          SystemCallArchitectures = "native";
+          SystemCallFilter = ["@system-service" "~@privileged @resources"];
+          UMask = "0077";
         };
       };
     };
