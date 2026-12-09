@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 first-uninteresting-username
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Boot a tmpfs root through nixos-init and verify users, /etc, and id allocations across reboots.
+# Boot a tmpfs root through nixos-init and verify users, /etc, live switching, and id allocations
+# across reboots.
 {
   self,
   pkgs,
@@ -33,8 +34,19 @@ pkgs.testers.runNixOSTest {
       groups.checks-dynamic = {};
     };
 
+    # Mimic kernels built with CONFIG_OVERLAY_FS_INDEX=y, such as CachyOS. The last occurrence of a
+    # module parameter on the kernel command line wins, so the module's own setting still applies.
+    boot.kernelParams = pkgs.lib.mkBefore ["overlay.index=1"];
+    system.switch.enable = true;
+    # /etc is remounted only when it changes, so the live switch targets a generation with one more
+    # file in /etc.
+    specialisation.etc-changed.configuration.environment.etc."checks-switch".text = "switched";
+
     virtualisation = {
       diskImage = null;
+      # A store on a block device supports file handles, so overlayfs keeps index on as it does on
+      # real hosts. A store shared from the host makes overlayfs drop index silently.
+      useNixStoreImage = true;
       memorySize = 1024;
       emptyDiskImages = [
         {
@@ -76,6 +88,19 @@ pkgs.testers.runNixOSTest {
         assert machine.succeed("getent shadow testuser | cut -d: -f2").startswith("$")
         machine.succeed("su - testuser -c true")
         dynamic = ids()
+
+    with subtest("A live switch remounts /etc without losing it"):
+        # Units that need a writable store fail with the store image, so check /etc and not the
+        # exit status.
+        _, output = machine.execute(
+            "/run/current-system/specialisation/etc-changed/bin/switch-to-configuration test 2>&1"
+        )
+        print(output)
+        assert "remounting /etc" in output
+        assert "Activation script snippet 'etc' failed" not in output
+        assert machine.succeed("findmnt -n -o FSTYPE /etc").strip() == "overlay"
+        assert machine.succeed("cat /etc/checks-switch").strip() == "switched"
+        machine.succeed("getent passwd testuser")
 
     machine.reboot()
     machine.wait_for_unit("multi-user.target")
