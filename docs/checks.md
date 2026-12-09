@@ -8,8 +8,9 @@ repeating upstream tests or asserting only that an option has its assigned value
 Behavioral checks and packages belong to their declaring modules. CI uses generated ownership
 metadata at the merge base and head revisions to select affected outputs on each supported system.
 
-Templates under `modules/_template/` and `hosts/_template.nix`, plus intentionally
-excluded discovery fixtures, stay outside Alejandra, Deadnix, and Statix checks. Stylix
+The `lint` check (`modules/lint/`) runs Alejandra, Deadnix, and Statix over the repository
+source. Templates under `modules/_template/` and `hosts/_template.nix`, plus intentionally
+excluded discovery fixtures, are excluded there, in one list. Stylix
 configures appearance; it does not format source examples. VM fixtures compose exported
 modules directly through `runNixOSTest` so they can inject fault conditions and test-only
 hardware without adding production host declarations.
@@ -24,7 +25,7 @@ production secrets or execute VM tests.
 
 | Tier | Trigger | Work |
 | --- | --- | --- |
-| Basic validation | Every PR, pushes to main, and full runs | Reuse **Flake check** for Alejandra, Deadnix, Statix, branch-policy tests, and `nix flake check --no-build --all-systems`. |
+| Basic validation | Every PR, pushes to main, and full runs | Reuse **Flake check** to build the `lint` check, run the module-library diagnostics and branch-policy tests, and evaluate `nix flake check --no-build --all-systems`. |
 | Non-ISO packages | Affected module directories in a PR; all on full runs | Build selected exported packages on their supported systems. Shared infrastructure changes select all non-ISO packages. |
 | Behavioral tests | Affected files in a PR; complete suite on full runs | Build selected runtime and module-library checks. Any `flake.lock` change selects the complete non-ISO suite. |
 | ISO images and smoke tests | **ISO build** on demand | Build john, wall-e, or both at a selected ref and boot the actual exported images. |
@@ -36,10 +37,6 @@ explicit: only `packages.x86_64-linux.host-john` and `packages.x86_64-linux.host
 ISO tier. Other package names and systems remain in the ordinary package matrix. Host
 discovery preserves armin, victim, john, and wall-e even though they share a system.
 
-For a manual full run, enable `prove-regressions` to build every positive control followed
-by its intentional regression. The additional proof tier must succeed when selected and
-must be skipped otherwise; the required aggregate validates that choice too.
-
 Builds use `nix-fast-build --skip-cached`. Every selected package stays in its matrix;
 a cached output can finish without rebuilding, while an uncached output must build. Cache publication is
 optional and only enabled when the run has an authorized Cachix token. Fork PRs and runs
@@ -50,7 +47,6 @@ Basic validation checks formatting and lints without rewriting the PR. Statix's
 independent flake exports; other lint checks remain enabled. Host and module templates are
 omitted from dead-code/lint validation where intentional placeholders require it. Start new
 behavioral checks from a nearby module-owned `_checks/` fixture and declare them in that module.
-Only the opt-in `regressionChecks` are wired separately, in `github-actions/regression-checks.nix`.
 
 ## Ownership selection
 
@@ -77,8 +73,8 @@ See [Output ownership][output-ownership] for the declaration format.
 
 Core infrastructure selects all non-ISO checks and packages: `flake.nix`, `flake.lock`, `lib/`,
 `arguments/`, `github-actions/`, shared user/Home Manager composition, `.github/nix.conf`,
-the selection/aggregate/regression-proof scripts, and the flake-check, flake-build, build-targets,
-regression-checks, and iso-build workflows. The selector contains this explicit list. Host declarations,
+`.github/actions/`, the selection and aggregate scripts, and the flake-check, flake-build,
+build-targets, and iso-build workflows. The selector contains this explicit list. Host declarations,
 development tools, other workflows/scripts, documentation, and unknown Nix files do not fan out to
 module checks. Add new shared infrastructure to the core list when introducing it.
 Documentation-only changes outside module directories omit both build tiers. The workflow summary
@@ -110,9 +106,10 @@ with links to failed jobs. Test-selection matrices are retained as workflow arti
 
 Checks cover repository-owned behavior. The suite does not test upstream service defaults,
 GNOME sessions, Wi-Fi profiles, printing discovery, generated documentation, or host option
-assignments. Formatting, linting, branch-policy tests, and full flake evaluation remain in basic
-validation. Library diagnostics run only alongside the selected library evaluation check on its
-architecture; the exports check does not repeat the evaluation assertions.
+assignments. Linting, library diagnostics, branch-policy tests, and full flake evaluation run in
+basic validation on every run. The diagnostics (`lib/modules/tests/run.py`) evaluate invalid
+fixtures for both systems outside the sandbox, because a derivation cannot capture a Nix throw
+message; the exports check does not repeat the evaluation assertions.
 
 | Check | Observable contract |
 | --- | --- |
@@ -129,8 +126,9 @@ probe loads this repository's generated Fish configuration, beyond upstream's
 [generic shell tests][fish-tests].
 
 Fixtures use disposable public credentials and local rebuild recorders. They never deploy a
-system or use production credentials. Documentation generation remains available through
-`module-docs-reference` and `module-docs-update`; it has no test or freshness gate.
+system or use production credentials. The documentation site generates
+`docs/module-reference.md` through `module-docs-update` while it builds; the file is not
+committed and has no test.
 
 ## Local validation and deliberate regressions
 
@@ -145,35 +143,21 @@ Evaluation does not execute VM tests. ISO checks require KVM; the CI runner
 makes `/dev/kvm` available to builders. Failed test scripts include service diagnostics or
 serial logs. Use `--keep-failed` when investigating locally.
 
-`regressionChecks.x86_64-linux` exports deliberate mutations separately from `checks`.
-Each mutation reuses the normal assertions and must fail; it must never become a passing
-required check. Build the normal case first, then confirm that the mutated case fails at
-the intended assertion, rather than during dependency fetching or fixture setup.
+Some checks have a `-regression` companion that proves the check can fail. The companion
+builds a deliberately broken variant of the same test through
+`lib/checks/expect-regression.nix`, which wraps `pkgs.testers.testBuildFailure`. It passes only
+when the broken test fails and its log contains the expected
+`AssertionError: CHECKS_V2_REGRESSION:<marker>`, so evaluation, dependency, and VM startup
+failures do not count as proof.
 
-| Regression output | Intentional change and expected failure |
+| Regression check | Intentional change and expected failure |
 | --- | --- |
-| `persistence-without-user-state` | Removes preserved home directories; the user marker disappears after reboot. |
-| `upgrade` | Mutates the actual upgrade script to swallow a failed rebuild; the service-failure assertion fails. |
+| `preservation-persistence-regression` | Removes preserved home directories; the user marker disappears after reboot. |
+| `update-regression` | Mutates the actual upgrade script to swallow a failed rebuild; the service-failure assertion fails. |
+| `wakatime-exclude-ai-sessions-regression` | Disables AI-session exclusion; AI heartbeats leak to the server. |
 
-For example, after the normal upgrade test passes, this command must fail:
-
-```bash
-nix build -L --keep-failed .#regressionChecks.x86_64-linux.upgrade
-```
-
-Record both positive and negative execution results in the PR. An evaluation-only result
-or an environmental failure is not evidence that a regression assertion executed.
-
-The optional CI proof tier uses `.github/scripts/prove-regression.py`. A normal build must
-succeed first; the mutated Nix build must exit with its normal failure status and include
-the expected terminal exception in a Python traceback. Printed or traced marker text,
-cancelled builds, fetch, evaluation, VM transport, and builder failures do not count as a
-successful negative control. ANSI colors and ordinary Nix log prefixes are accepted.
-The workflow retains both logs for 14 days. Run the complete demonstration on a KVM runner:
-
-```bash
-gh workflow run flake-build.yaml --ref <branch> -f prove-regressions=true
-```
+Regression checks are ordinary module checks, so CI selects and builds them like any other.
+Build one locally with `nix build -L .#checks.x86_64-linux.update-regression`.
 
 ## Manual ISO builds
 
@@ -208,43 +192,12 @@ Deleted branch names appear in the workflow summary.
 
 ## Automatic dependency merging
 
-**Merge verified dependency updates** runs after a successful PR **Flake build**. It checks
-out policy code from the trusted default branch, fetches PR objects only for read-only diff
-inspection, and never executes PR code with its write token. Titles, authors, labels, and
-update-workflow claims alone cannot establish eligibility.
-
-Automatic merging also requires matching base/head repository IDs and verified identities
-for both the PR author and the checked workflow's original actor: the personal repository
-owner's account or GitHub's `github-actions[bot]` identity. A trusted author does not make
-another person's later push eligible, and an owner rerun does not override an untrusted
-original workflow actor. The checked workflow and its head source must also belong to the
-target repository; the global Actions bot identity from a fork cannot authorize merging.
-Fork PRs, outside contributors, other collaborators, and other bots require manual review,
-even when their diffs contain only lock updates and every check passes. Missing
-identity data blocks automation. Repository and author trust are checked again immediately
-before the merge request. A PAT belonging to another service account does not implicitly
-grant automatic-merge eligibility.
-
-Eligible diffs contain only modifications to `flake.lock`. [Package updates](package-updates.md)
-edit Nix sources and always require manual merging, as do added/deleted/renamed files, file
-mode changes, and mixed configuration/workflow/implementation changes. Automate another file
-only with a strict schema; generic text matching of Nix hash assignments
-is insufficient.
-
-Lock changes must pass the complete non-ISO test suite. The merge policy requires a
-successful aggregate from the completed triggering check suite at the current PR head SHA,
-plus every applicable classic/ruleset required status. Missing, pending, cancelled, failed,
-or skipped required checks block merging. A superseded run or a PR retargeted while
-checking cannot authorize a merge.
-
-A newer successful full run at the same revision does not hide the triggering PR's
-successful aggregate. The PR's own aggregate must still exist and pass, and newer pending
-or unsuccessful required results still block merging.
-
-The final GitHub merge request specifies the validated head SHA and uses the repository's
-supported merge-commit method. GitHub still enforces branch protections, strict up-to-date
-requirements, and reviews. API refusals leave the PR open and are explained in the workflow
-summary. This does not require enabling GitHub's separate auto-merge repository setting.
+**Update flake.lock** enables GitHub auto-merge, with a merge commit, on the PR it opens.
+The PR changes only `flake.lock`, and the `main` ruleset requires `all-systems-passed`,
+so GitHub merges it once **Flake build** succeeds. The workflow uses the `PAT` secret, so
+the PR runs CI and the merge commit triggers push workflows. [Package updates](package-updates.md)
+and every other PR still require a manual merge. Renovate merges its own container image
+updates according to `renovate.json`.
 
 [output-ownership]: https://github.com/first-uninteresting-username/NixOS-config/blob/main/lib/modules/README.md#output-ownership
 
