@@ -27,7 +27,6 @@ mkModule {
           gnome-characters
           baobab
           gnome-music
-          monophony
           fractal
           gnome-calendar
           gnome-chess

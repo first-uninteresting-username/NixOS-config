@@ -11,7 +11,6 @@ mkModule {
     ];
     home.directories = [
       ".config/kdeconnect"
-      ".config/supersonic"
     ];
   };
   module = _: {
@@ -31,7 +30,6 @@ mkModule {
     home = {pkgs, ...}: {
       home.packages = [
         pkgs.inkscape
-        pkgs.supersonic
       ];
     };
   };
