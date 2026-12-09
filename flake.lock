@@ -112,7 +112,9 @@
     "chaotic": {
       "inputs": {
         "flake-schemas": "flake-schemas",
-        "home-manager": "home-manager",
+        "home-manager": [
+          "home-manager"
+        ],
         "nixpkgs": "nixpkgs"
       },
       "locked": {
@@ -433,7 +435,6 @@
     "home-manager": {
       "inputs": {
         "nixpkgs": [
-          "chaotic",
           "nixpkgs"
         ]
       },
@@ -443,47 +444,6 @@
         "owner": "nix-community",
         "repo": "home-manager",
         "rev": "40c962e04f1b4b9cc9d3c2cbffd353671569e064",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "home-manager",
-        "type": "github"
-      }
-    },
-    "home-manager_2": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796442876,
-        "narHash": "sha256-VjVgiw06w0p7noFCoSdJb61D+RtM8mHN+z3WCBzjlGA=",
-        "owner": "nix-community",
-        "repo": "home-manager",
-        "rev": "40c962e04f1b4b9cc9d3c2cbffd353671569e064",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "home-manager",
-        "type": "github"
-      }
-    },
-    "home-manager_3": {
-      "inputs": {
-        "nixpkgs": [
-          "nix-crab",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796052465,
-        "narHash": "sha256-kyGTMa3BzOEx/xIDhv5bn4WZ5/Wx7W4plmIcs8RcnD0=",
-        "owner": "nix-community",
-        "repo": "home-manager",
-        "rev": "8d462790271a71de925cbdb6fb8c1313a38cdd52",
         "type": "github"
       },
       "original": {
@@ -587,27 +547,13 @@
         "type": "github"
       }
     },
-    "mkdocs-catppuccin": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1767028711,
-        "narHash": "sha256-YVIZAtQT2B4Xs2sBaszvyyukm+1klCJdRpsc/BYV1gw=",
-        "owner": "ruslanlap",
-        "repo": "mkdocs-catppuccin",
-        "rev": "fd8ac6106b5b6d32922cd80cbc3d221622a17408",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ruslanlap",
-        "repo": "mkdocs-catppuccin",
-        "type": "github"
-      }
-    },
     "nix-crab": {
       "inputs": {
         "accela": "accela",
         "cloudredirect-moon": "cloudredirect-moon",
-        "home-manager": "home-manager_3",
+        "home-manager": [
+          "home-manager"
+        ],
         "luatools-moon": "luatools-moon",
         "lumen": "lumen",
         "millennium": "millennium",
@@ -670,29 +616,6 @@
       "original": {
         "owner": "nix-community",
         "repo": "nix-index-database",
-        "type": "github"
-      }
-    },
-    "nixflix": {
-      "inputs": {
-        "mkdocs-catppuccin": "mkdocs-catppuccin",
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "treefmt-nix": "treefmt-nix",
-        "vpn-confinement": "vpn-confinement"
-      },
-      "locked": {
-        "lastModified": 1796399153,
-        "narHash": "sha256-PPWcGw1rvE6zJIe5RQentGeDhV2EEgl8GnRDsjc7VGQ=",
-        "owner": "kiriwalawren",
-        "repo": "nixflix",
-        "rev": "25a7853cd401f71718778943cf2546324e873df0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "kiriwalawren",
-        "repo": "nixflix",
         "type": "github"
       }
     },
@@ -874,12 +797,11 @@
         "hack": "hack",
         "hackastats": "hackastats",
         "hexecute-gnome": "hexecute-gnome",
-        "home-manager": "home-manager_2",
+        "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "nix-crab": "nix-crab",
         "nix-github-actions": "nix-github-actions",
         "nix-index-database": "nix-index-database",
-        "nixflix": "nixflix",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_4",
         "preservation": "preservation",
@@ -1156,27 +1078,6 @@
         "type": "github"
       }
     },
-    "treefmt-nix": {
-      "inputs": {
-        "nixpkgs": [
-          "nixflix",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795894162,
-        "narHash": "sha256-gd/ELBtxxNGVD6f4pGBsQw3E/Yd6u0qfbZHT2E7NGvQ=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "36bb2486e0426bb2b4bee60f62378aa45f8a74e2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
     "utils": {
       "inputs": {
         "systems": "systems"
@@ -1192,21 +1093,6 @@
       "original": {
         "owner": "numtide",
         "repo": "flake-utils",
-        "type": "github"
-      }
-    },
-    "vpn-confinement": {
-      "locked": {
-        "lastModified": 1794523109,
-        "narHash": "sha256-AwEm7+NWkEgyZsKLlR3a0qU/V0uIirwCuxSLpmAiufA=",
-        "owner": "Maroka-chan",
-        "repo": "VPN-Confinement",
-        "rev": "eeab5446fdbba273905da915805db665524abda6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Maroka-chan",
-        "repo": "VPN-Confinement",
         "type": "github"
       }
     },
