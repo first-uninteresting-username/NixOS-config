@@ -19,6 +19,7 @@ mkModule {
     }: {
       zramSwap = {
         enable = true;
+        memoryPercent = 150;
       };
 
       environment.systemPackages = with pkgs; [
