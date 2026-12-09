@@ -26,39 +26,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Read Nix config
-        shell: bash
-        run: |
-          {
-            echo 'NIX_CONF<<EOF'
-            cat .github/nix.conf
-            echo 'EOF'
-          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-nix
 
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-        with:
-          extra-conf: ${{ env.NIX_CONF }}
-
+      # Lints build on every run, independent of PR target selection.
       - name: Validate formatting and lints
         shell: bash
         run: |
           set -Eeuo pipefail
           mkdir -p logs
-          {
-            # Templates are incomplete examples; discovery fixtures are deliberately excluded.
-            nix run --inputs-from . nixpkgs#alejandra -- --check . \
-              --exclude modules/_template \
-              --exclude hosts/_template.nix \
-              --exclude lib/modules/tests/discovery/modules/_ignored
-            nix run --inputs-from . nixpkgs#deadnix -- --fail --exclude \
-              modules/_template \
-              hosts/_template.nix \
-              lib/modules/tests/discovery/modules/_ignored
-            nix run --inputs-from . nixpkgs#statix -- check . \
-              --ignore modules/_template \
-              --ignore hosts/_template.nix \
-              --ignore lib/modules/tests/discovery/modules/_ignored
-          } 2>&1 | tee logs/lints.log
+          nix build --no-link -L .#checks.x86_64-linux.lint 2>&1 | tee logs/lints.log
+
+      # Nix cannot capture throw messages in a derivation, so these evaluations run here.
+      - name: Validate module-library diagnostics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 lib/modules/tests/run.py 2>&1 | tee logs/module-library.log
 
       - name: Validate branch cleanup policy
         shell: bash
