@@ -9,16 +9,35 @@ mkModule {
     # Projects, threads, auth sessions, and settings.
     home.directories = [".t3"];
   };
-  module = _: {
-    nixos = {userName, ...}: {
+  module = {
+    t3codeNtfyUrl ? "https://ntfy.iameasytoremember.com",
+    t3codeNtfyTopic ? "agents",
+    t3codeNtfyTokenPath ? "/run/secrets/t3code-ntfy-token",
+    t3codeMcpWarnDays ? 3,
+  }: {
+    nixos = {
+      lib,
+      secretsEnable,
+      userName,
+      ...
+    }: {
       # Starts the user's T3 Code service at boot instead of at first login.
       users.users.${userName}.linger = true;
+
+      sops.secrets = lib.optionalAttrs secretsEnable {
+        "t3code-ntfy-token" = {
+          key = "NTFY_TOKEN";
+          path = t3codeNtfyTokenPath;
+          owner = userName;
+        };
+      };
     };
     home = {
       config,
       inputs,
       lib,
       pkgs,
+      secretsEnable,
       ...
     }: let
       # The upstream wrapper puts its own Codex, Claude Code, Cursor, Grok, and OpenCode first
@@ -47,28 +66,41 @@ mkModule {
         mv "$tmp" "$settings"
       '';
 
-      # Serves the server's MCP endpoint on stdio, so agents reach it over SSH instead of
-      # OAuth, whose sign-ins expire after 30 days. Each run gets its own bearer session.
-      # Sessions minted here carry no runtime-mode claim, so T3 Code caps the threads they
-      # start below full access.
-      mcpStdio = pkgs.writeShellApplication {
-        name = "t3-mcp-stdio";
-        runtimeInputs = [t3code pkgs.jq pkgs.mcp-proxy];
-        text = ''
-          session=$(t3 auth session issue --base-dir "$HOME/.t3" --subject mcp-client \
-            --scope orchestration:read --scope orchestration:operate \
-            --label mcp-stdio --ttl 24h --json)
-          id=$(jq -r .sessionId <<<"$session")
-          token=$(jq -r .token <<<"$session")
-          trap 't3 auth session revoke --base-dir "$HOME/.t3" "$id" >/dev/null 2>&1 || true' EXIT
-          trap 'exit 0' HUP INT TERM
-          mcp-proxy --log-level WARNING --transport streamablehttp \
-            -H Authorization "Bearer $token" http://127.0.0.1:3773/mcp
-        '';
+      mcpExpiry = pkgs.writeShellApplication {
+        name = "t3code-mcp-expiry";
+        runtimeInputs = [t3code pkgs.coreutils pkgs.curl pkgs.jq];
+        text =
+          ''
+            ntfyUrl=${lib.escapeShellArg t3codeNtfyUrl}
+            ntfyTopic=${lib.escapeShellArg t3codeNtfyTopic}
+            ntfyTokenPath=${lib.escapeShellArg t3codeNtfyTokenPath}
+            warnDays=${toString t3codeMcpWarnDays}
+          ''
+          + builtins.readFile ./_mcp-expiry.sh;
       };
     in {
       # The `t3` CLI mints pairing tokens for the running server.
-      home.packages = [t3code mcpStdio];
+      home.packages = [t3code];
+
+      # Outside agents sign in with OAuth for 30 days and get no refresh token.
+      systemd.user.services.t3code-mcp-expiry = lib.mkIf secretsEnable {
+        Unit = {
+          Description = "Notify about expiring T3 Code MCP sign-ins";
+          After = ["t3code.service"];
+        };
+        Service = {
+          Type = "oneshot";
+          ExecStart = lib.getExe mcpExpiry;
+        };
+      };
+      systemd.user.timers.t3code-mcp-expiry = lib.mkIf secretsEnable {
+        Unit.Description = "Check T3 Code MCP sign-ins";
+        Timer = {
+          OnCalendar = "*-*-* 00/6:00:00";
+          Persistent = true;
+        };
+        Install.WantedBy = ["timers.target"];
+      };
 
       systemd.user.services.t3code = {
         Unit.Description = "T3 Code server";
@@ -98,10 +130,13 @@ mkModule {
     turning fx off in the UI lasts only until the next restart. User lingering starts the service at boot.
     Data in `~/.t3` persists when preservation is enabled.
 
-    `t3-mcp-stdio` serves the server's MCP endpoint on stdio for agents that connect over SSH.
-    Each run issues its own `mcp-client` bearer session, labeled `mcp-stdio`, valid for 24 hours
-    and revoked when the run exits. T3 Code caps threads that such a session starts below full
-    access; only an OAuth sign-in can grant full access.
+    Outside agents, such as the `t3` MCP server from the `t3code-mcp` module, sign in with
+    OAuth for 30 days and get no refresh token. With secrets enabled, the
+    `t3code-mcp-expiry` user timer checks those sign-ins every six hours and publishes to
+    `t3codeNtfyTopic` on `t3codeNtfyUrl` once a sign-in is within `t3codeMcpWarnDays` days of
+    expiry and again when it expires. A sign-in replaced by a newer one from the same client,
+    or revoked early, stays quiet. sops-nix decrypts the `NTFY_TOKEN` secret to
+    `t3codeNtfyTokenPath` for it.
   '';
   imperativeSteps = ''
     Forward the server port over SSH, then mint a one-time pairing link on the host:
