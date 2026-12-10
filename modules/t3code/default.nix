@@ -46,9 +46,29 @@ mkModule {
           "$settings" > "$tmp"
         mv "$tmp" "$settings"
       '';
+
+      # Serves the server's MCP endpoint on stdio, so agents reach it over SSH instead of
+      # OAuth, whose sign-ins expire after 30 days. Each run gets its own bearer session.
+      # Sessions minted here carry no runtime-mode claim, so T3 Code caps the threads they
+      # start below full access.
+      mcpStdio = pkgs.writeShellApplication {
+        name = "t3-mcp-stdio";
+        runtimeInputs = [t3code pkgs.jq pkgs.mcp-proxy];
+        text = ''
+          session=$(t3 auth session issue --base-dir "$HOME/.t3" --subject mcp-client \
+            --scope orchestration:read --scope orchestration:operate \
+            --label mcp-stdio --ttl 24h --json)
+          id=$(jq -r .sessionId <<<"$session")
+          token=$(jq -r .token <<<"$session")
+          trap 't3 auth session revoke --base-dir "$HOME/.t3" "$id" >/dev/null 2>&1 || true' EXIT
+          trap 'exit 0' HUP INT TERM
+          mcp-proxy --log-level WARNING --transport streamablehttp \
+            -H Authorization "Bearer $token" http://127.0.0.1:3773/mcp
+        '';
+      };
     in {
       # The `t3` CLI mints pairing tokens for the running server.
-      home.packages = [t3code];
+      home.packages = [t3code mcpStdio];
 
       systemd.user.services.t3code = {
         Unit.Description = "T3 Code server";
@@ -77,6 +97,11 @@ mkModule {
     each start by merging `providerInstances.fx` into `~/.t3/userdata/settings.json`, so
     turning fx off in the UI lasts only until the next restart. User lingering starts the service at boot.
     Data in `~/.t3` persists when preservation is enabled.
+
+    `t3-mcp-stdio` serves the server's MCP endpoint on stdio for agents that connect over SSH.
+    Each run issues its own `mcp-client` bearer session, labeled `mcp-stdio`, valid for 24 hours
+    and revoked when the run exits. T3 Code caps threads that such a session starts below full
+    access; only an OAuth sign-in can grant full access.
   '';
   imperativeSteps = ''
     Forward the server port over SSH, then mint a one-time pairing link on the host:
