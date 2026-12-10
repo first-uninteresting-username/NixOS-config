@@ -24,8 +24,8 @@ the user names (numbers, branch names, labels, or a description).
   for full runs). A new push cancels the previous run for that PR.
 - The repository deletes head branches after merge, and GitHub retargets PRs stacked on them
   to `main`.
-- `auto-merge.yaml` may merge bot dependency PRs on its own once CI passes. Treat a PR
-  that becomes merged while waiting as merged.
+- The scheduled `flake.lock` update PR has GitHub auto-merge enabled and merges on its own once CI
+  passes. Treat a PR that becomes merged while waiting as merged.
 
 ## 1. Build the queue
 

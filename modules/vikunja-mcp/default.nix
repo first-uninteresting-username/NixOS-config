@@ -41,14 +41,17 @@ mkModule {
           url = vikunjaMcpUrl;
           headers.Authorization = "Bearer {file:${vikunjaApiTokenPath}}";
           headersHelper = "${mcpHeaders}";
+          enabled = false;
         };
       };
     };
   };
   docs = ''
     The `agents` host ID enables this module. With secrets enabled, it adds the self-hosted
-    Vikunja MCP server at `vikunjaMcpUrl` to the shared `programs.mcp.servers`, so Claude Code
-    and OpenCode can manage Vikunja projects and tasks.
+    Vikunja MCP server at `vikunjaMcpUrl` to the shared `programs.mcp.servers` as an optional
+    server named `vikunja`, so Claude Code and OpenCode can manage Vikunja projects and tasks.
+    The server is declared with `enabled = false`, so neither agent loads it by default; start a
+    session with `claude --mcp vikunja` or `opencode --mcp vikunja` to use it.
 
     sops-nix decrypts `VIKUNJA_API_TOKEN` to `vikunjaApiTokenPath`, and MCP clients send it as
     a bearer token: OpenCode through a `{file:}` reference, Claude Code through a

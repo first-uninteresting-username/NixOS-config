@@ -14,6 +14,7 @@ mkModule {
     }: {
       zramSwap = {
         enable = true;
+        memoryPercent = 150;
       };
 
       services = {

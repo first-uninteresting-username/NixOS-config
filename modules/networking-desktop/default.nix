@@ -22,12 +22,7 @@ mkModule {
     }:
       {
         networking = {
-          networkmanager = {
-            enable = true;
-            dns = "none";
-          };
-
-          nameservers = ["1.1.1.1" "1.0.0.1"];
+          networkmanager.enable = true;
 
           useDHCP = false;
 
@@ -53,7 +48,35 @@ mkModule {
             ["NetworkManager.service"]
             ++ lib.optional config.sops.useSystemdActivation "sops-install-secrets.service";
           path = [pkgs.networkmanager];
-          serviceConfig.Type = "oneshot";
+          # Sandboxed: talks to NetworkManager over D-Bus and writes only its keyfiles
+          serviceConfig = {
+            Type = "oneshot";
+            PrivateDevices = true;
+            ReadWritePaths = ["/etc/NetworkManager"];
+            CapabilityBoundingSet = "";
+            NoNewPrivileges = true;
+            PrivateNetwork = true;
+            PrivateTmp = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectKernelLogs = true;
+            ProtectControlGroups = true;
+            ProtectClock = true;
+            ProtectHostname = true;
+            ProtectProc = "invisible";
+            ProcSubset = "pid";
+            RestrictAddressFamilies = "AF_UNIX";
+            RestrictNamespaces = true;
+            RestrictRealtime = true;
+            RestrictSUIDSGID = true;
+            LockPersonality = true;
+            MemoryDenyWriteExecute = true;
+            SystemCallArchitectures = "native";
+            SystemCallFilter = ["@system-service" "~@privileged @resources"];
+            UMask = "0077";
+          };
           script = ''
               mkdir -p /etc/NetworkManager/system-connections
 

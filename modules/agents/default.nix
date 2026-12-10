@@ -6,17 +6,27 @@ mkModule {
   name = "agents";
   ids = ["agents"];
   docs = ''
-    Installs Claude Desktop and Claude Code and preserves their local configuration.
-    Claude Code and OpenCode started from a terminal outside a directory tree containing an
-    `AGENTS.md` open in `~/Agents` instead, whatever other arguments are given, including
-    prompts and subcommands. Pass `--here` to either command to stay in the current directory,
-    for example with a relative OpenCode directory argument. Claude Code's `-p`/`--print` also
-    stays. The wrapper removes `--here` before starting the agent.
-    Both agents load the MCP servers that other modules declare in `programs.mcp.servers`.
-    In `~/Agents` and its subdirectories, both agents run tools without permission prompts:
+    Installs Claude Desktop, Claude Code, OpenCode, and fx, and preserves their local
+    configuration. Claude Code, OpenCode, and fx started from a terminal outside a directory
+    tree containing an `AGENTS.md` open in `~/Agents` instead, whatever other arguments are
+    given, including prompts and subcommands. Pass `--here` to any of these commands to stay
+    in the current directory, for example with a relative OpenCode directory argument. Claude
+    Code's `-p`/`--print` also stays, as do `fx ask`, `fx pr`, and `fx issue`. The wrapper
+    removes `--here` before starting the agent.
+    All three agents load the MCP servers that other modules declare in `programs.mcp.servers`.
+    A server declared with `enabled = false` is optional: no agent loads it unless the
+    session names it with the wrapper-only `--mcp` flag, for example `claude --mcp rea`,
+    `fx --mcp rea`, or `opencode --mcp rea,other run "…"`. The flag takes comma-separated
+    names, can be repeated, and also accepts `--mcp=name`; `--mcp` alone lists the optional
+    servers. Claude Code gets each named server through `--mcp-config=FILE`. OpenCode gets
+    them through `OPENCODE_CONFIG_CONTENT`, so the session runs with `--standalone` and cannot
+    be combined with `--server`. fx skips each optional server unless the wrapper sets its
+    `FX_MCP_ENABLE_<NAME>` variable, which the server's entry in `~/.fx/mcp.json` references.
+    In `~/Agents` and its subdirectories, the agents run tools without permission prompts:
     Claude Code starts in bypass permissions mode unless another permission mode is passed,
-    and OpenCode interactive and `run` sessions auto-approve permissions that are not
-    explicitly denied. Other directories keep the default permission behavior.
+    OpenCode interactive and `run` sessions auto-approve permissions that are not explicitly
+    denied, and fx starts in `full-access` mode unless `FX_PERMISSION_MODE` or a permission
+    flag says otherwise. Other directories keep the default permission behavior.
     The OpenCode terminal interface runs with `--standalone`, so closing the terminal also
     stops its server and sessions. Pass `--server` to attach to a running server instead.
     Other subcommands and clients such as T3 Code keep using the shared background service.
@@ -24,6 +34,22 @@ mkModule {
     replaces it.
     The OpenCode wrapper exports `EXA_API_KEY` from `exaApiKeyPath` when the file is readable
     and the variable is unset, so the built-in `websearch` tool uses the Exa key.
+    OpenCode and fx deny the claude.ai skills that Claude Code syncs into `~/.claude/skills` and
+    that only work in Claude apps (`built-in-browser`, `chrome-browser`, `computer-use`,
+    `docs`, `import-memory`, `morning`); OpenCode also leaves them out of its system prompt.
+
+    fx is Vercel Labs' coding agent. Home Manager links `~/.fx/mcp.json`, so `fx mcp add`
+    refuses to edit it; declare servers in `programs.mcp.servers` instead. fx gets secret
+    headers from `{file:}` references through environment variables that its wrapper reads
+    from those files: a bearer `Authorization` header through `bearer_token_env`, and other
+    headers through `''${VAR}` expansion. fx has no `headersHelper`. ACP sessions read
+    `mcp.json` without expansion, so they neither get these secrets nor skip optional servers.
+    Activation merges managed keys into the mutable `~/.fx/settings.json`: automatic upgrades
+    off, `/nix/store` as a skill symlink authority so Home Manager skills load, and the skill
+    denials. The wrapper also exports `FX_AUTO_UPGRADE=0`. With secrets enabled, sops-nix
+    decrypts `AI_GATEWAY_API_KEY` to `aiGatewayApiKeyPath`, and the wrapper exports it when
+    the file is readable and the variable is unset, so fx uses the Vercel AI Gateway key.
+    fx web search runs through AI Gateway with Exa, so it does not need the Exa key.
 
     OpenCode has a `local` primary agent for small local models. It denies every tool from
     the servers in `programs.mcp.servers`, Code Mode, and OpenCode's automation, media
@@ -46,6 +72,13 @@ mkModule {
         stayFlags = ["-p" "--print"];
       };
     };
+    mcp-flag = import ./_checks/mcp.nix {
+      inherit pkgs;
+      mcpArgs = import ./_mcp.nix {
+        inherit lib;
+        servers = ["ghidra" "rea"];
+      };
+    };
   };
   imperativeSteps = ''
     Open Claude Desktop and follow the sign-in prompts.
@@ -55,6 +88,14 @@ mkModule {
     ```bash
     claude
     ```
+
+    With secrets enabled, create a Vercel AI Gateway API key and store it in sops:
+
+    ```bash
+    sops-easy secrets/secrets.yaml
+    ```
+
+    Add the key as `AI_GATEWAY_API_KEY`, then rebuild. Without secrets, run `fx login` instead.
 
     Turn off OpenCode 2 session tabs by adding this to `~/.config/opencode/cli.json`:
 
@@ -68,6 +109,7 @@ mkModule {
     home = {
       directories = [
         ".config/opencode"
+        ".fx"
         ".local/share/opencode"
         ".config/Claude"
         ".claude"
@@ -78,12 +120,31 @@ mkModule {
       ];
     };
   };
-  module = {exaApiKeyPath ? "/run/secrets/EXA_API_KEY"}: {
-    # User settings stay mutable, so the denial lives in a managed settings drop-in.
-    nixos = {pkgs, ...}: {
-      environment.etc."claude-code/managed-settings.d/50-deny-claude-ai-exa.json".source = (pkgs.formats.json {}).generate "deny-claude-ai-exa.json" {
-        deniedMcpServers = [{serverName = "claude.ai Exa";}];
-      };
+  module = {
+    exaApiKeyPath ? "/run/secrets/EXA_API_KEY",
+    aiGatewayApiKeyPath ? "/run/secrets/AI_GATEWAY_API_KEY",
+  }: {
+    nixos = {
+      lib,
+      pkgs,
+      secretsEnable,
+      userName,
+      ...
+    }: {
+      config = lib.mkMerge [
+        {
+          # User settings stay mutable, so the denial lives in a managed settings drop-in.
+          environment.etc."claude-code/managed-settings.d/50-deny-claude-ai-exa.json".source = (pkgs.formats.json {}).generate "deny-claude-ai-exa.json" {
+            deniedMcpServers = [{serverName = "claude.ai Exa";}];
+          };
+        }
+        (lib.optionalAttrs secretsEnable {
+          sops.secrets."AI_GATEWAY_API_KEY" = {
+            path = aiGatewayApiKeyPath;
+            owner = userName;
+          };
+        })
+      ];
     };
     home = {
       config,
@@ -193,6 +254,97 @@ mkModule {
         effect = "deny";
       };
 
+      # Shared MCP servers declared with `enabled = false` (or `disabled = true`) are optional:
+      # neither agent loads them unless a session names them with the wrapper-only --mcp flag.
+      optionalMcpServers =
+        lib.filterAttrs (_: server: lib.hm.mcp.resolveEnabled server == false)
+        config.programs.mcp.servers;
+      defaultMcpServers = removeAttrs config.programs.mcp.servers (lib.attrNames optionalMcpServers);
+
+      mcpArgs = import ./_mcp.nix {
+        inherit lib;
+        servers = lib.attrNames optionalMcpServers;
+      };
+
+      # The same transform Home Manager applies to shared servers for Claude Code.
+      claudeMcpServer = name: server:
+        lib.hm.mcp.transformMcpServer {
+          inherit server;
+          exclude = ["enabled"];
+          extraTransforms = [
+            lib.hm.mcp.addType
+            (lib.hm.mcp.wrapEnvFilesCommand {inherit pkgs name;})
+          ];
+        };
+
+      # Each named server is passed as its own `--mcp-config=FILE`. The `=` form matters:
+      # `--mcp-config` takes several values, so `--mcp-config FILE` would swallow a prompt.
+      claudeMcp = ''
+        for agentsMcpName in $agentsMcpServers; do
+          case $agentsMcpName in
+            ${lib.concatStrings (lib.mapAttrsToList (name: server: ''
+            ${lib.escapeShellArg name}) set -- --mcp-config=${(pkgs.formats.json {}).generate "claude-mcp-${name}.json" {
+              mcpServers.${name} = claudeMcpServer name server;
+            }} "$@" ;;
+          '')
+          optionalMcpServers)}
+          esac
+        done
+      '';
+
+      # OpenCode receives optional servers with `enabled = false` in its generated
+      # configuration. --mcp re-enables the named ones through OPENCODE_CONFIG_CONTENT, which
+      # only a private server started by this process reads, so the run uses --standalone.
+      opencodeConfigFile =
+        config.xdg.configFile."opencode/${
+          if config.programs.opencode.mutableSettings
+          then "home-manager.json"
+          else "opencode.json"
+        }".source;
+      opencodeMcp = ''
+        if [ -n "$agentsMcpServers" ]; then
+          agentsMcpStandalone=0
+          for agentsMcpArg in "$@"; do
+            case $agentsMcpArg in
+              --standalone) agentsMcpStandalone=1 ;;
+              --server|--server=*)
+                echo "--mcp needs a private OpenCode server and cannot be combined with --server" >&2
+                exit 2
+                ;;
+            esac
+          done
+          if [ "$agentsMcpStandalone" = 0 ]; then
+            set -- "$@" --standalone
+          fi
+          agentsMcpBase=''${OPENCODE_CONFIG_CONTENT-}
+          [ -n "$agentsMcpBase" ] || agentsMcpBase='{}'
+          # shellcheck disable=SC2086
+          OPENCODE_CONFIG_CONTENT=$(${lib.getExe pkgs.jq} -c --argjson base "$agentsMcpBase" \
+            '$base * {mcp: (.mcp | with_entries(select(.key | IN($ARGS.positional[])) | .value.enabled = true))}' \
+            ${opencodeConfigFile} --args $agentsMcpServers)
+          export OPENCODE_CONFIG_CONTENT
+        fi
+      '';
+
+      # OpenCode also loads the claude.ai skills that Claude Code syncs into ~/.claude/skills.
+      # These need Claude app tools or claude.ai connectors, so OpenCode denies them, which
+      # also removes them from the skill list in its system prompt.
+      claudeOnlySkills = [
+        "built-in-browser"
+        "chrome-browser"
+        "computer-use"
+        "docs"
+        "import-memory"
+        "morning"
+      ];
+      claudeOnlySkillDenies =
+        map (resource: {
+          action = "skill";
+          inherit resource;
+          effect = "deny";
+        })
+        claudeOnlySkills;
+
       withAgentsFallback = package: name: fallback: extraRun:
         pkgs.symlinkJoin {
           inherit (package) name;
@@ -228,20 +380,31 @@ mkModule {
         Read `NixOS-config/AGENTS.md` before changing the configuration.
       '';
     in {
+      imports = [
+        (import ./_fx.nix {
+          inherit config lib pkgs withAgentsFallback inAgentsWorkspace mcpArgs claudeOnlySkills;
+          inherit aiGatewayApiKeyPath;
+          package = llmAgents.fx;
+        })
+      ];
+
       home.file."Agents/AGENTS.md".text = agentsGuide;
 
       programs = {
         opencode = {
           package =
             withAgentsFallback llmAgents.opencode2 "opencode2" opencodeFallback
-            (opencodeArgs + opencodeExaKey);
+            (mcpArgs + opencodeArgs + opencodeMcp + opencodeExaKey);
           enable = true;
           enableMcpIntegration = true;
+          settings.permissions = claudeOnlySkillDenies;
           settings.agents.local = {
             description = "Built-in tools only, without MCP tools or Code Mode, for local models";
             mode = "primary";
+            # Agent permissions replace the top-level list, so the skill denials repeat here.
             permissions =
-              map (name: deny "${mcpActionPrefix name}_*")
+              claudeOnlySkillDenies
+              ++ map (name: deny "${mcpActionPrefix name}_*")
               (lib.attrNames config.programs.mcp.servers)
               # Without Code Mode, OpenCode lists the tools it wrapped directly; these extra
               # OpenCode tools are denied too, so only the core coding tools remain.
@@ -257,8 +420,11 @@ mkModule {
           enable = true;
           package =
             withAgentsFallback llmAgents.claude-code "claude" claudeFallback
-            (claudeBypass + claudeNode);
-          enableMcpIntegration = true;
+            (mcpArgs + claudeMcp + claudeBypass + claudeNode);
+          # Home Manager's integration would also put optional servers into the generated
+          # plugin, where `disabledMcpjsonServers` does not reach them, so only the default
+          # servers are passed, with the same transform.
+          mcpServers = lib.mapAttrs claudeMcpServer defaultMcpServers;
         };
       };
 
