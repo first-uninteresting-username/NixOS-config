@@ -42,11 +42,11 @@ jq -c '.notify[]' <<<"$result" | while read -r item; do
   when=$(date -d "@$(jq -r .expires <<<"$item")" '+%a %d %b %H:%M')
   if [ "$(jq -r .notify <<<"$item")" = expired ]; then
     title="T3 Code MCP sign-in expired"
-    message="$label lost access to T3 Code on $when. Sign in again from that agent (Claude Code: /mcp → t3)."
+    message="$label lost access to T3 Code on $when. Renew it: nix run .#t3code-mcp-token (or sign that agent in again)."
     priority=4
   else
     title="T3 Code MCP sign-in expires soon"
-    message="$label loses access to T3 Code on $when. Sign in again from that agent (Claude Code: /mcp → t3)."
+    message="$label loses access to T3 Code on $when. Renew it: nix run .#t3code-mcp-token (or sign that agent in again)."
     priority=3
   fi
   curl -fsS -o /dev/null -H "Authorization: Bearer $(cat "$ntfyTokenPath")" \
