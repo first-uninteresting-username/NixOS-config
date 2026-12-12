@@ -17,7 +17,7 @@ mkModule {
   packages = {pkgs, ...}: let
     inherit (pkgs) lib;
     pname = "deepai-code";
-    version = "0.3.58";
+    version = "0.3.59";
     sources = lib.mapAttrs (_: source:
       pkgs.fetchurl {
         url = "https://downloads.deepai.org/deepai-code/releases/DeepAI-Code-${version}-${source.arch}.AppImage";
@@ -25,11 +25,11 @@ mkModule {
       }) {
       x86_64-linux = {
         arch = "x86_64";
-        hash = "sha256-2lHk/eYVXeljj/d0rpz7wtWHtOHJIOrKEKmDQGfdaWk=";
+        hash = "sha256-UrD1xzznpxCPoUdcsp6mAzxWNU26dtVIboyYIZ4jNOk=";
       };
       aarch64-linux = {
         arch = "arm64";
-        hash = "sha256-rlBQdsSlZZZ9+9kYcKC2U5Hz9OKD8LThv7C0lskzviw=";
+        hash = "sha256-VyOPcykr251d2ozUhYBm7aHVrXMlNJdoINiPaw5RIo0=";
       };
     };
 
