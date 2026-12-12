@@ -81,15 +81,15 @@ mkModule {
     };
   };
   packages = {pkgs, ...}: let
-    version = "0.45.0";
+    version = "0.47.0";
     sourceInfo = {
       x86_64-linux = {
         arch = "amd64";
-        hash = "sha256-wCWwdLFzxwLtKMATSYxhpVjnCabbiiQ04hunQxeBGsY=";
+        hash = "sha256-/HNf1LVQH/Y+EDcqkJVNEdnuCvsmndmi15GOJ6/MslY=";
       };
       aarch64-linux = {
         arch = "arm64";
-        hash = "sha256-gI84j9yg0GXceVB4OZbeYyk9V9SNM5247Hb6wvIrnrU=";
+        hash = "sha256-bKM6o6vlG85xL1IIY/MC4SYPVcgb/RpWYY73WvQxPig=";
       };
     };
     sources = pkgs.lib.mapAttrs (_: source:
