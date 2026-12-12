@@ -90,8 +90,9 @@ mkModule {
             --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}"
         '';
         passthru.updateScript = pkgs.nix-update-script {
-          # Every upstream release is a pre-release, which the release feed includes.
-          extraArgs = ["--flake" "--use-github-releases"];
+          # Every upstream release is a pre-release, which nix-update skips unless the
+          # version preference is unstable.
+          extraArgs = ["--flake" "--use-github-releases" "--version=unstable"];
         };
         meta = {
           description = "Navidrome and YouTube Music client with multi-device playback";
