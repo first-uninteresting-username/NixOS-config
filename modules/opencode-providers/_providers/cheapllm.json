@@ -1,0 +1,29 @@
+{
+  "name": "CheapLLM",
+  "package": "@ai-sdk/openai-compatible",
+  "apiKeySecret": "CHEAPLLM_API_KEY",
+  "settings": {
+    "baseURL": "https://cheapllm.shop/v1"
+  },
+  "models": {
+    "deepseek-v4.1-flash-1017": {
+      "name": "DeepSeek V4.1 Flash 1017",
+      "limit": {
+        "context": 262144,
+        "output": 16000
+      }
+    },
+    "qwen4-35b-a3b": {
+      "name": "Qwen4 35B A3B",
+      "attachment": true,
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["text"]
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 16000
+      }
+    }
+  }
+}
