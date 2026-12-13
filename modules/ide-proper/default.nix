@@ -144,7 +144,6 @@ mkModule {
           autoscroll_on_clicks = true;
           middle_click_paste = false;
           show_whitespaces = "selection";
-          # A vertical ruler at column 80, like vis-charli.
           show_wrap_guides = true;
           wrap_guides = [80];
           # Gram's Linux text system defaults to grayscale antialiasing; Zed
