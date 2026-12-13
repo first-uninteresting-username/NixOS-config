@@ -13,7 +13,7 @@ mkModule {
     Prettier for Markdown, basedpyright and Ruff for Python, and the Hackatime extension for
     coding time. The Dockerfile extension covers Dockerfiles and Docker Compose files with
     `dockerfile-language-server` and Docker's `docker-language-server`. Hackatime runs `hackatime-ls`, its fork of the WakaTime language server,
-    packaged here, with `wakatime-cli` from the `wakatime` module.
+    packaged here, with `wakatime-cli` from the `wakatime` module. A wrap guide marks column 80.
 
     Gram never downloads language servers. Global ones come from Nix; project-specific ones
     (such as rust-analyzer) come from the project's devenv, which Gram loads through direnv and
@@ -144,6 +144,9 @@ mkModule {
           autoscroll_on_clicks = true;
           middle_click_paste = false;
           show_whitespaces = "selection";
+          # A vertical ruler at column 80, like vis-charli.
+          show_wrap_guides = true;
+          wrap_guides = [80];
           # Gram's Linux text system defaults to grayscale antialiasing; Zed
           # defaults to subpixel, which renders the same fonts noticeably crisper.
           text_rendering_mode = "subpixel";
