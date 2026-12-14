@@ -26,10 +26,13 @@
       </g>
     </svg>
   '';
+  # A `.nix` image path is a template: a function from the stylix colors to SVG text.
   svgSource =
-    if cfg.image.path != null
-    then cfg.image.path
-    else pkgs.writeText "wallpaper.svg" defaultSvgContent;
+    if cfg.image.path == null
+    then pkgs.writeText "wallpaper.svg" defaultSvgContent
+    else if lib.hasSuffix ".nix" (toString cfg.image.path)
+    then pkgs.writeText "wallpaper.svg" (import cfg.image.path colors)
+    else cfg.image.path;
 
   generatedImage = pkgs.runCommand "wallpaper.png" {} ''
     ${lib.getExe pkgs.imagemagick} \
