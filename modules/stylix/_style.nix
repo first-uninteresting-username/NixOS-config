@@ -38,7 +38,9 @@
     ${lib.getExe pkgs.imagemagick} \
       -density 96 \
       ${svgSource} \
-      -resize ${cfg.image.width}x${cfg.image.height}! \
+      -resize ${cfg.image.width}x${cfg.image.height}^ \
+      -gravity center \
+      -extent ${cfg.image.width}x${cfg.image.height} \
       -flatten \
       $out
   '';
