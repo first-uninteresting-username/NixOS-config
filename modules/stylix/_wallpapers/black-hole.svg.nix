@@ -25,7 +25,7 @@ colors: ''
   </filter>
   <filter id="grain" x="0" y="0" width="100%" height="100%">
   <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="n"/>
-  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.09-0.03"
+  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.09 -0.03"
   result="a"/>
   <feFlood flood-color="#${colors.base05}"/>
   <feComposite in2="a" operator="in"/>
