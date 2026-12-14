@@ -36,7 +36,7 @@ mkModule {
         nativeBuildInputs = [
           pkgs.autoPatchelfHook
           pkgs.dpkg
-          pkgs.makeWrapper
+          pkgs.makeShellWrapper
           pkgs.wrapGAppsHook3
         ];
         buildInputs = [
@@ -84,8 +84,10 @@ mkModule {
             --replace-fail "Exec=/opt/Hocket/hocket" "Exec=hocket"
           runHook postInstall
         '';
+        # wrapGAppsHook3 turns makeWrapper into the binary wrapper, which passes the
+        # NIXOS_OZONE_WL expansion through literally; the shell wrapper expands it.
         postFixup = ''
-          makeWrapper "$out/lib/hocket/hocket" "$out/bin/hocket" \
+          makeShellWrapper "$out/lib/hocket/hocket" "$out/bin/hocket" \
             "''${gappsWrapperArgs[@]}" \
             --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}"
         '';
