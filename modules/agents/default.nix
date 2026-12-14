@@ -18,9 +18,11 @@ mkModule {
     session names it with the wrapper-only `--mcp` flag, for example `claude --mcp rea`,
     `fx --mcp rea`, or `opencode --mcp rea,other run "…"`. The flag takes comma-separated
     names, can be repeated, and also accepts `--mcp=name`; `--mcp` alone lists the optional
-    servers. Claude Code gets each named server through `--mcp-config=FILE`. OpenCode gets
-    them through `OPENCODE_CONFIG_CONTENT`, so the session runs with `--standalone` and cannot
-    be combined with `--server`. fx skips each optional server unless the wrapper sets its
+    servers. `mcp-list` lists every MCP server declared in Nix: whether it loads by default or
+    only with `--mcp`, which agents receive it, and its URL or command. Claude Code gets each
+    named server through `--mcp-config=FILE`. OpenCode gets them through
+    `OPENCODE_CONFIG_CONTENT`, so the session runs with `--standalone` and cannot be combined
+    with `--server`. fx skips each optional server unless the wrapper sets its
     `FX_MCP_ENABLE_<NAME>` variable, which the server's entry in `~/.fx/mcp.json` references.
     In `~/Agents` and its subdirectories, the agents run tools without permission prompts:
     Claude Code starts in bypass permissions mode unless another permission mode is passed,
@@ -429,6 +431,13 @@ mkModule {
       };
 
       home.packages = [
+        (import ./_mcp-list.nix {
+          inherit lib pkgs;
+          servers = config.programs.mcp.servers;
+          claudeOnlyServers =
+            removeAttrs config.programs.claude-code.mcpServers
+            (lib.attrNames config.programs.mcp.servers);
+        })
         llmAgents.ccusage
         llmAgents.claude-desktop
       ];

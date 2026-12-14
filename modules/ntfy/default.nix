@@ -8,7 +8,7 @@ mkModule {
   module = {
     ntfyUrl ? "https://ntfy.iameasytoremember.com",
     ntfyTokenPath ? "/run/secrets/NTFY_TOKEN",
-    ntfyTopics ? ["vikunja" "agents"],
+    ntfyTopics ? ["vikunja" "agents" "general"],
     ntfyAgentTopic ? "agents",
   }: {
     nixos = {
@@ -92,6 +92,8 @@ mkModule {
         - `${ntfyAgentTopic}`: messages from agents. Publish here unless the user names
           another topic.
         - `vikunja`: Vikunja task reminders. Do not publish here.
+        - `general`: general reminders, such as scheduled event reminders from Orchard
+          jobs. Publish here only when the user asks for it.
 
         The user's desktops and phone subscribe to these topics.
 

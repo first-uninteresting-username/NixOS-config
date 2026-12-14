@@ -18,6 +18,7 @@
         enable = true;
         width = "2256";
         height = "1504";
+        path = ../modules/stylix/_wallpapers/black-hole.svg.nix;
       };
     };
   };

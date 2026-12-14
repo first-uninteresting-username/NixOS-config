@@ -216,7 +216,9 @@ string
 
 
 
-SVG file to use as wallpaper\. When null the default theme-coloured SVG is generated\.
+SVG file to use as wallpaper, or a ` .nix ` file holding a function from the
+stylix colors (` config.lib.stylix.colors `) to SVG text, so the wallpaper follows
+the base16 scheme\. When null the default theme-coloured SVG is generated\.
 
 
 
