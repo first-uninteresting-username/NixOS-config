@@ -13,7 +13,9 @@ mkModule {
       ".stremio-server"
     ];
   };
-  module = {stremioAddonUrl ? "https://aiostreams.iameasytoremember.com/stremio/manifest.json"}: {
+  module = {
+    stremioAddonUrl ? "https://aiostreams.iameasytoremember.com/stremio/manifest.json",
+  }: {
     home = {
       lib,
       pkgs,

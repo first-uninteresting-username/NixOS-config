@@ -27,7 +27,9 @@ mkModule {
           --run 'if [ -z "''${PLAYWRIGHT_MCP_USER_DATA_DIR-}" ]; then export PLAYWRIGHT_MCP_ISOLATED=1; fi'
       '';
   };
-  module = {playwrightMcpArgs ? []}: {
+  module = {
+    playwrightMcpArgs ? [],
+  }: {
     home = {
       lib,
       packages,

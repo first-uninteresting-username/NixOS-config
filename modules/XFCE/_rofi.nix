@@ -77,11 +77,12 @@ in {
     settings =
       {
         terminal = "xfce4-terminal";
-        modes = map (mode:
-          if mode ? script
-          then "${mode.name}:${mode.script}"
-          else mode.name)
-        modes;
+        modes =
+          map (mode:
+            if mode ? script
+            then "${mode.name}:${mode.script}"
+            else mode.name)
+          modes;
         show-icons = true;
         matching = "fuzzy";
         sort = true;

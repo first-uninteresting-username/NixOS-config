@@ -72,10 +72,10 @@ mkModule {
       imports = [./_rofi.nix];
 
       xdg.configFile = lib.listToAttrs (map (launcher:
-        lib.nameValuePair "xfce4/panel/launcher-${toString launcher.id}/${launcher.name}" {
-          inherit (launcher) source;
-        })
-      dockLaunchers);
+          lib.nameValuePair "xfce4/panel/launcher-${toString launcher.id}/${launcher.name}" {
+            inherit (launcher) source;
+          })
+        dockLaunchers);
 
       stylix.targets.xfce.enable = true;
 

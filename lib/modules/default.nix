@@ -129,15 +129,16 @@ in rec {
       })
       modules);
     ordered = builtins.attrValues declarations;
-    validatedCommonArgs = lib.mapAttrs (name: declaration:
-      if builtins.elem name contextNames
-      then fail "common argument '${name}' is reserved"
-      else if !(declaration ? type && declaration ? description)
-      then fail "common argument '${name}' needs a type and description"
-      else if declaration ? default
-      then declaration // {default = arguments.validate commonArgs "common declaration" name declaration.default;}
-      else declaration)
-    commonArgs;
+    validatedCommonArgs =
+      lib.mapAttrs (name: declaration:
+        if builtins.elem name contextNames
+        then fail "common argument '${name}' is reserved"
+        else if !(declaration ? type && declaration ? description)
+        then fail "common argument '${name}' needs a type and description"
+        else if declaration ? default
+        then declaration // {default = arguments.validate commonArgs "common declaration" name declaration.default;}
+        else declaration)
+      commonArgs;
     baseContext = {inherit inputs self lib;};
     labelFor = hostName: declaration: "host '${hostName}', module '${declaration.name}'";
     call = label: values: context: fallback: fn:
@@ -399,12 +400,13 @@ in rec {
     outputEntries = kind: system: pkgs:
       lib.concatMap (declaration: let
         packages = packageSet system pkgs declaration;
-        boundChecks = call "module '${declaration.name}' checks" {} (baseContext
-          // {
-            inherit system pkgs packages;
-            mkHost = makeHost;
-          }) {}
-        declaration.checks;
+        boundChecks =
+          call "module '${declaration.name}' checks" {} (baseContext
+            // {
+              inherit system pkgs packages;
+              mkHost = makeHost;
+            }) {}
+          declaration.checks;
         definitions =
           if kind == "package"
           then packages

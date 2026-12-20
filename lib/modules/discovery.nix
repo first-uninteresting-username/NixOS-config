@@ -64,11 +64,12 @@
       else acc // declarations
   ) {} (files argumentsDir);
   registry = mkRegistry {inherit modules commonArgs;};
-  hostSet = builtins.foldl' (acc: host:
-    if builtins.hasAttr host.name acc
-    then throw "modules: duplicate host name '${host.name}'"
-    else acc // {${host.name} = host;}) {}
-  hosts;
+  hostSet =
+    builtins.foldl' (acc: host:
+      if builtins.hasAttr host.name acc
+      then throw "modules: duplicate host name '${host.name}'"
+      else acc // {${host.name} = host;}) {}
+    hosts;
   # Host files are specifications; construct them here after binding the full registry.
   buildHosts = role:
     lib.mapAttrs (_: host:

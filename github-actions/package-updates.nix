@@ -9,9 +9,10 @@
   packages,
 }: let
   # nix-update edits only this repository; packages from inputs update through flake.lock.
-  updatable = lib.filterAttrs (_: package:
-    package ? updateScript && lib.hasPrefix "${self}/" (package.meta.position or ""))
-  packages;
+  updatable =
+    lib.filterAttrs (_: package:
+      package ? updateScript && lib.hasPrefix "${self}/" (package.meta.position or ""))
+    packages;
   names = builtins.attrNames updatable;
   # Run each script as Nixpkgs' maintainers/scripts/update.nix does, with its UPDATE_NIX_* context.
   cases = lib.concatStrings (lib.mapAttrsToList (name: package: ''

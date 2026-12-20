@@ -5,7 +5,9 @@
 mkModule {
   name = "context7-mcp";
   ids = ["agents"];
-  module = {context7McpUrl ? "https://mcp.context7.com/mcp"}: {
+  module = {
+    context7McpUrl ? "https://mcp.context7.com/mcp",
+  }: {
     home = _: {
       programs.mcp = {
         enable = true;
