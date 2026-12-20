@@ -92,12 +92,13 @@ mkModule {
         hash = "sha256-bKM6o6vlG85xL1IIY/MC4SYPVcgb/RpWYY73WvQxPig=";
       };
     };
-    sources = pkgs.lib.mapAttrs (_: source:
-      pkgs.fetchurl {
-        url = "https://github.com/LeafdTK/orchard-releases/releases/download/v${version}/orchard_${version}_linux_${source.arch}.tar.gz";
-        inherit (source) hash;
-      })
-    sourceInfo;
+    sources =
+      pkgs.lib.mapAttrs (_: source:
+        pkgs.fetchurl {
+          url = "https://github.com/LeafdTK/orchard-releases/releases/download/v${version}/orchard_${version}_linux_${source.arch}.tar.gz";
+          inherit (source) hash;
+        })
+      sourceInfo;
   in {
     default = pkgs.stdenvNoCC.mkDerivation {
       pname = "orchard-cli";

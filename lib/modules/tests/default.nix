@@ -49,7 +49,9 @@
   example = moduleLib.mkModule {
     name = "example";
     ids = ["desktop" "gaming"];
-    module = {shared ? 23}: {
+    module = {
+      shared ? 23,
+    }: {
       nixos = {
         config,
         packages,
@@ -173,8 +175,12 @@
   # Optional parameters retain lexical defaults, even for common argument names.
   lexicalDefault = moduleLib.mkModule {
     name = "lexical-default";
-    module = {shared ? "lexical-${toString commonArgs.shared.default}"}: {
-      home = {userName ? "${shared}-user"}: {
+    module = {
+      shared ? "lexical-${toString commonArgs.shared.default}",
+    }: {
+      home = {
+        userName ? "${shared}-user",
+      }: {
         home.file."lexical-default".text = "${shared}:${userName}";
       };
     };
@@ -204,7 +210,11 @@
   };
   sectionDefaults = moduleLib.mkModule {
     name = "section-defaults";
-    module = _: {home = {shared ? 29}: {home.file."section-defaults".text = toString shared;};};
+    module = _: {
+      home = {
+        shared ? 29,
+      }: {home.file."section-defaults".text = toString shared;};
+    };
   };
   # Ellipses permit extra arguments syntactically but must not expose hidden context.
   noImplicitArgs = moduleLib.mkModule {

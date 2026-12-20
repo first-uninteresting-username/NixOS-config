@@ -36,7 +36,8 @@
             '';
           };
       in {
-        nixos-rebuild = recordingCommand "nixos-rebuild";
+        # nixpkgs' installer tools call `nixos-rebuild.override`, so the stub must accept it.
+        nixos-rebuild = lib.makeOverridable (_: recordingCommand "nixos-rebuild") {};
         nh = recordingCommand "nh";
         # Mutate the real script so the negative control cannot drift from its command.
         writeShellScript = name: text:

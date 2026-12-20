@@ -44,8 +44,9 @@ mkModule {
     };
   in {
     exports = fixtures.build;
-    evaluation = assert builtins.all (value: value) (builtins.attrValues fixtures.results);
-    assert builtins.isString productionHome.activationPackage.drvPath;
-      pkgs.runCommand "modules-v3-evaluation" {} "touch $out";
+    evaluation =
+      assert builtins.all (value: value) (builtins.attrValues fixtures.results);
+      assert builtins.isString productionHome.activationPackage.drvPath;
+        pkgs.runCommand "modules-v3-evaluation" {} "touch $out";
   };
 }

@@ -5,7 +5,9 @@
 mkModule {
   name = "hack";
   ids = ["hack"];
-  module = {hackApiKeyPath ? "/run/secrets/HACK_CLUB_AI_API_KEY"}: {
+  module = {
+    hackApiKeyPath ? "/run/secrets/HACK_CLUB_AI_API_KEY",
+  }: {
     nixos = {
       lib,
       secretsEnable,

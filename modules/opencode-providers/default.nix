@@ -7,7 +7,9 @@ in
   mkModule {
     name = "opencode-providers";
     ids = ["agents"];
-    module = {opencodeProviderSecretDir ? "/run/secrets/opencode-providers"}: let
+    module = {
+      opencodeProviderSecretDir ? "/run/secrets/opencode-providers",
+    }: let
       # Each _providers/<id>.json holds an OpenCode `providers.<id>` entry. The extra
       # `apiKeySecret` field names the sops secret that holds the provider's API key, and the
       # extra `modelFilter` field is a regex the sync tool applies to model IDs.
@@ -31,12 +33,13 @@ in
         ...
       }: {
         config = lib.optionalAttrs secretsEnable {
-          sops.secrets = lib.mapAttrs' (_: provider:
-            lib.nameValuePair provider.apiKeySecret {
-              path = secretPath provider;
-              owner = userName;
-            })
-          (lib.filterAttrs (_: withSecret) providers);
+          sops.secrets =
+            lib.mapAttrs' (_: provider:
+              lib.nameValuePair provider.apiKeySecret {
+                path = secretPath provider;
+                owner = userName;
+              })
+            (lib.filterAttrs (_: withSecret) providers);
         };
       };
       home = {
@@ -45,12 +48,13 @@ in
         ...
       }: {
         # OpenCode substitutes the {file:} reference at startup, so keys stay out of the store.
-        programs.opencode.settings.providers = lib.mapAttrs (_: provider:
-          lib.recursiveUpdate (removeAttrs provider ["apiKeySecret" "modelFilter" "modelProbe"])
-          (lib.optionalAttrs (secretsEnable && withSecret provider) {
-            settings.apiKey = "{file:${secretPath provider}}";
-          }))
-        providers;
+        programs.opencode.settings.providers =
+          lib.mapAttrs (_: provider:
+            lib.recursiveUpdate (removeAttrs provider ["apiKeySecret" "modelFilter" "modelProbe"])
+            (lib.optionalAttrs (secretsEnable && withSecret provider) {
+              settings.apiKey = "{file:${secretPath provider}}";
+            }))
+          providers;
       };
     };
     packages = {pkgs, ...}: {

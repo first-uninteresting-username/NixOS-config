@@ -210,18 +210,18 @@ mkModule {
       # `file` is a shell word, so callers can pass a loop variable.
       writeKateConfig = file: groups:
         lib.concatStrings (lib.flatten (lib.mapAttrsToList (group: entries:
-          lib.mapAttrsToList (key: value: ''
-            run ${kde.kconfig}/bin/kwriteconfig6 --file ${file} \
-              --group ${lib.escapeShellArg group} --key ${lib.escapeShellArg key} \
-              ${lib.optionalString (lib.isBool value) "--type bool"} \
-              ${lib.escapeShellArg (
-              if lib.isBool value
-              then lib.boolToString value
-              else toString value
-            )}
-          '')
-          entries)
-        groups));
+            lib.mapAttrsToList (key: value: ''
+              run ${kde.kconfig}/bin/kwriteconfig6 --file ${file} \
+                --group ${lib.escapeShellArg group} --key ${lib.escapeShellArg key} \
+                ${lib.optionalString (lib.isBool value) "--type bool"} \
+                ${lib.escapeShellArg (
+                if lib.isBool value
+                then lib.boolToString value
+                else toString value
+              )}
+            '')
+            entries)
+          groups));
     in {
       home = {
         packages = [

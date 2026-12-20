@@ -22,7 +22,9 @@ mkModule {
       ];
     };
   };
-  module = {screenshotBinding ? "<Shift>Print"}: {
+  module = {
+    screenshotBinding ? "<Shift>Print",
+  }: {
     nixos = {
       lib,
       pkgs,
