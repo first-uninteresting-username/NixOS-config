@@ -9,7 +9,7 @@
   pkgs,
   # The shared `programs.mcp.servers`, which Claude Code, OpenCode, and fx all receive.
   servers,
-  # Servers declared only in `programs.claude-code.mcpServers`.
+  # Servers declared only in `programs.claude-code.mcpServers`, which fx also receives.
   claudeOnlyServers,
 }: let
   # Home Manager sets the fields a server leaves out to null.
@@ -33,7 +33,7 @@
 
   rows =
     lib.mapAttrsToList (row "claude, opencode, fx") servers
-    ++ lib.mapAttrsToList (row "claude") claudeOnlyServers;
+    ++ lib.mapAttrsToList (row "claude, fx") claudeOnlyServers;
 
   header = ["NAME" "LOAD" "AGENTS" "TARGET"];
   sorted = lib.sort (a: b: lib.head a < lib.head b) rows;
