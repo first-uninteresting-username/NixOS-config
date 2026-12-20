@@ -39,13 +39,15 @@ mkModule {
         printf '{"x-api-key":"%s"}' "$(cat ${lib.escapeShellArg exaApiKeyPath})"
       '';
     in {
-      # Claude Code gets the Exa MCP server. Without secrets, it runs keyless with Exa's free
-      # rate limits; with secrets, the headersHelper output carries the key.
+      # Claude Code and fx get the Exa MCP server. Without secrets, it runs keyless with Exa's
+      # free rate limits; with secrets, Claude Code sends the headersHelper output, and the fx
+      # wrapper reads the {file:} reference into an environment variable.
       programs.claude-code.mcpServers.exa =
         {
           url = "${exaMcpUrl}?tools=${lib.concatStringsSep "," exaMcpTools}";
         }
         // lib.optionalAttrs secretsEnable {
+          headers.x-api-key = "{file:${exaApiKeyPath}}";
           headersHelper = "${mcpHeaders}";
         };
 
@@ -56,15 +58,17 @@ mkModule {
   };
   docs = ''
     The `agents` host ID enables this module. It adds Exa's hosted search MCP server at
-    `exaMcpUrl` to Claude Code, alongside its built-in web search.
+    `exaMcpUrl` to Claude Code, alongside its built-in web search, and to fx, whose paid
+    built-in web search the agents module denies.
     `exaMcpTools` lists the enabled Exa tools. An explicit list replaces Exa's defaults.
 
     OpenCode does not load the MCP server. Its built-in `websearch` tool uses the Exa backend
     instead, which adds one tool rather than several to every request.
 
     With secrets enabled, sops-nix decrypts `EXA_API_KEY` to `exaApiKeyPath`. Claude Code sends
-    it in the `x-api-key` header through a `headersHelper`, and the agents module's OpenCode
-    wrapper exports it as `EXA_API_KEY`. The key stays out of the Nix store. Without secrets,
+    it in the `x-api-key` header through a `headersHelper`, the fx wrapper reads it from the
+    header's `{file:}` reference, and the agents module's OpenCode wrapper exports it as
+    `EXA_API_KEY`. The key stays out of the Nix store. Without secrets,
     both run keyless with Exa's free rate limits, and `agent_run` is unavailable.
   '';
   imperativeSteps = ''

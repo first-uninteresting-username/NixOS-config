@@ -15,6 +15,8 @@
   mcpArgs,
   claudeOnlySkills,
   aiGatewayApiKeyPath,
+  # The MCP servers fx loads: the shared ones and those declared only for Claude Code.
+  servers,
 }: let
   envName = s:
     lib.toUpper (lib.concatStrings (map (c:
@@ -26,7 +28,6 @@
   # variable is unset. Optional servers reference this variable, which only --mcp sets.
   enableVar = name: "FX_MCP_ENABLE_${envName name}";
 
-  servers = config.programs.mcp.servers;
   isOptional = server: lib.hm.mcp.resolveEnabled server == false;
 
   # Header values that hold `{file:PATH}` become environment variables that the wrapper reads
@@ -151,7 +152,12 @@
     # Home Manager links skills into ~/.claude/skills and ~/.config/opencode/skills from the
     # Nix store, and fx only follows skill links into authorized directories.
     skill_symlink_authorities = ["/nix/store"];
-    permission.skill = lib.genAttrs claudeOnlySkills (_: "deny");
+    permission = {
+      skill = lib.genAttrs claudeOnlySkills (_: "deny");
+      # AI Gateway bills each built-in search; the Exa MCP server searches instead. A deny rule
+      # leaves the tool out of requests, except in full-access mode.
+      web_search."*" = "deny";
+    };
   };
   managedSettingsFile = (pkgs.formats.json {}).generate "fx-settings.json" managedSettings;
 in {

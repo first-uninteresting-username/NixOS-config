@@ -51,7 +51,11 @@ mkModule {
     denials. The wrapper also exports `FX_AUTO_UPGRADE=0`. With secrets enabled, sops-nix
     decrypts `AI_GATEWAY_API_KEY` to `aiGatewayApiKeyPath`, and the wrapper exports it when
     the file is readable and the variable is unset, so fx uses the Vercel AI Gateway key.
-    fx web search runs through AI Gateway with Exa, so it does not need the Exa key.
+    fx also loads the servers declared only for Claude Code, such as Exa. Its built-in
+    `web_search` tool runs paid searches through AI Gateway, so a managed `web_search` deny
+    rule leaves it out of requests and fx searches through the Exa MCP server instead. fx
+    ignores permission rules in `full-access` mode, so sessions in `~/Agents` still offer the
+    built-in search.
 
     OpenCode has a `local` primary agent for small local models. It denies every tool from
     the servers in `programs.mcp.servers`, Code Mode, and OpenCode's automation, media
@@ -189,9 +193,9 @@ mkModule {
         '';
 
       # The WakaTime Claude Code plugin runs its hooks with NODE_BIN when set; without it, each
-      # hook falls back to `nix run nixpkgs#nodejs`.
-      claudeNode = ''
-        export NODE_BIN="''${NODE_BIN:-${lib.getExe pkgs.nodejs}}"
+      # hook falls back to `nix run nixpkgs#nodejs`. Bun runs them in place of Node.js.
+      claudeHookRuntime = ''
+        export NODE_BIN="''${NODE_BIN:-${lib.getExe pkgs.bun}}"
       '';
 
       # OpenCode 2 accepts --auto on the root command and on run. Placing it before another
@@ -347,6 +351,11 @@ mkModule {
         })
         claudeOnlySkills;
 
+      # Servers declared only in `programs.claude-code.mcpServers`; fx receives them too.
+      claudeOnlyServers =
+        removeAttrs config.programs.claude-code.mcpServers
+        (lib.attrNames config.programs.mcp.servers);
+
       withAgentsFallback = package: name: fallback: extraRun:
         pkgs.symlinkJoin {
           inherit (package) name;
@@ -387,6 +396,9 @@ mkModule {
           inherit config lib pkgs withAgentsFallback inAgentsWorkspace mcpArgs claudeOnlySkills;
           inherit aiGatewayApiKeyPath;
           package = llmAgents.fx;
+          # fx also gets the servers declared only for Claude Code, such as Exa, which
+          # replaces its built-in web search.
+          servers = config.programs.mcp.servers // claudeOnlyServers;
         })
       ];
 
@@ -422,7 +434,7 @@ mkModule {
           enable = true;
           package =
             withAgentsFallback llmAgents.claude-code "claude" claudeFallback
-            (mcpArgs + claudeMcp + claudeBypass + claudeNode);
+            (mcpArgs + claudeMcp + claudeBypass + claudeHookRuntime);
           # Home Manager's integration would also put optional servers into the generated
           # plugin, where `disabledMcpjsonServers` does not reach them, so only the default
           # servers are passed, with the same transform.
@@ -432,11 +444,8 @@ mkModule {
 
       home.packages = [
         (import ./_mcp-list.nix {
-          inherit lib pkgs;
+          inherit lib pkgs claudeOnlyServers;
           servers = config.programs.mcp.servers;
-          claudeOnlyServers =
-            removeAttrs config.programs.claude-code.mcpServers
-            (lib.attrNames config.programs.mcp.servers);
         })
         llmAgents.ccusage
         llmAgents.claude-desktop
