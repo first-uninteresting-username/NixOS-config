@@ -16,8 +16,9 @@ the user names (numbers, branch names, labels, or a description).
 ## Repository constraints
 
 - The `main-protection` ruleset allows only the **merge** method, and requires the
-  `all-systems-passed` check (GitHub Actions) on a branch that is **up to date** with `main`.
-  Every merge therefore makes all other PRs stale, and their CI must run again.
+  `all-systems-passed` check (GitHub Actions). It accepts a check that ran on an older base, so
+  GitHub does not catch PRs that pass alone and break together. This skill does: it merges a PR
+  only after CI passed on top of current `main`. Every merge therefore makes the other PRs stale.
 - Update branches by **rebasing** onto `main`, never by merging `main` into them. Merge with a
   normal merge commit. Never squash, never use `--rebase`, `--admin`, or `--auto`.
 - `all-systems-passed` comes from the `Flake build` workflow and takes 5–20 minutes (longer
@@ -54,9 +55,11 @@ For each PR `N`:
 1. **Refresh.** `gh pr view N --json state,headRefOid,baseRefName,mergeable,mergeStateStatus`.
    Skip it if it is no longer open.
 2. **Rebase if stale.** If the head does not contain current `origin/main`
-   (`git fetch origin main` then compare, or `mergeStateStatus` is `BEHIND`):
+   (the second command fails):
 
    ```bash
+   git fetch origin main <head-branch>
+   git merge-base --is-ancestor origin/main <head-sha>
    gh pr update-branch N --rebase
    ```
 
@@ -89,8 +92,8 @@ For each PR `N`:
    gh pr merge N --merge --match-head-commit <head-sha>
    ```
 
-   Keep the default merge commit subject, which uses the PR title. If GitHub rejects the
-   merge because `main` moved, return to step 1. Confirm with
+   Keep the default merge commit subject, which uses the PR title. If `main` moved
+   since the rebase, or GitHub rejects the merge because the head changed, return to step 1. Confirm with
    `gh pr view N --json state,mergeCommit`, then `git fetch origin main`.
 5. **On failure**, read the failure: `gh run view <run-id> --log-failed | tail -n 80`.
    - Infrastructure errors (runner loss, network timeouts, cache or download failures): rerun
