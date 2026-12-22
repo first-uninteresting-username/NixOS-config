@@ -5,8 +5,33 @@
 mkModule {
   name = "bootloader";
   ids = ["bootloader"];
+  # Limine's installer creates new Secure Boot keys whenever this directory is missing, so
+  # losing it on reboot leaves the enrolled keys unable to sign the next Limine build.
+  state.nixos.directories = ["/var/lib/sbctl"];
+  docs = ''
+    Limine starts the system. Its installer creates Secure Boot keys once, in the preserved
+    `/var/lib/sbctl`, and signs Limine with them on every rebuild. Nothing enrolls the keys
+    automatically, so Secure Boot stays off until you complete the imperative steps.
+  '';
+  imperativeSteps = ''
+    To turn on Secure Boot, first rebuild, reboot, and rebuild again: the second rebuild creates
+    the keys in the preserved directory. Check that `/persist/var/lib/sbctl/keys` exists.
+    Then clear the Secure Boot keys in the firmware settings (Setup Mode) and enroll:
+
+    ```bash
+    run0 sbctl enroll-keys --microsoft
+    run0 sbctl verify
+    ```
+
+    Turn on Secure Boot in the firmware settings afterwards. Keep `--microsoft`, because
+    graphics cards and other devices can carry firmware signed by Microsoft. Do not add
+    `--firmware-builtin`: on some Gigabyte and ASUS boards it enrolls duplicate entries, and
+    the firmware then refuses to boot with a Secure Boot violation.
+  '';
   module = _: {
-    nixos = _: {
+    nixos = {pkgs, ...}: {
+      environment.systemPackages = [pkgs.sbctl];
+
       stylix.targets.limine.enable = true;
 
       boot.loader = {
@@ -21,16 +46,9 @@ mkModule {
           biosSupport = false;
           maxGenerations = 10;
 
-          # I don't use secure boot on my PCs anyway, but it is nice to have it I guess
           secureBoot = {
             enable = true;
             autoGenerateKeys = true;
-            autoEnrollKeys = {
-              enable = true;
-              extraArgs = [
-                "--firmware-builtin"
-              ];
-            };
           };
         };
       };

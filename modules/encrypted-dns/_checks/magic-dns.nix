@@ -55,6 +55,7 @@ in
       client.succeed("grep -q '^nameserver 127.0.0.53' /etc/resolv.conf")
       status = client.succeed("resolvectl status --no-pager")
       assert "+DNSOverTLS" in status and "DNSSEC=yes" in status, status
+      assert "+LLMNR" not in status and "Fallback DNS" not in status, status
 
       client.wait_for_unit("tailscaled.service")
       client.succeed(f"install -m 600 /dev/stdin /etc/tailnet-preauth-key <<< '{key}'")

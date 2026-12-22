@@ -24,6 +24,10 @@ mkModule {
           DNSSEC = true;
           # Avahi answers mDNS on hosts that need it.
           MulticastDNS = false;
+          # LLMNR sends names that DNS cannot resolve to the local network in plain text.
+          LLMNR = false;
+          # An empty value also removes the public fallback servers compiled into resolved.
+          FallbackDNS = "";
         };
       };
     };
@@ -41,7 +45,8 @@ mkModule {
   docs = ''
     Resolves names through systemd-resolved with strict DNS-over-TLS and DNSSEC validation,
     using `dnsServers` as the only upstream resolvers. NetworkManager no longer passes DHCP
-    resolvers on, so a network's own DNS server is never queried.
+    resolvers on, so a network's own DNS server is never queried. LLMNR and resolved's built-in
+    fallback servers are off, so no lookup leaves through another path.
 
     Tailscale registers MagicDNS on its own link with TLS and DNSSEC turned off, so tailnet
     names still resolve through `100.100.100.100` while every other query uses the encrypted
@@ -51,10 +56,10 @@ mkModule {
     Wi-Fi link at the network's resolver (replace `wlan0` and `192.168.1.1`):
 
     ```bash
-    sudo resolvectl dns wlan0 192.168.1.1
-    sudo resolvectl dnsovertls wlan0 no
-    sudo resolvectl dnssec wlan0 no
-    sudo resolvectl revert wlan0  # once the portal lets you through
+    run0 resolvectl dns wlan0 192.168.1.1
+    run0 resolvectl dnsovertls wlan0 no
+    run0 resolvectl dnssec wlan0 no
+    run0 resolvectl revert wlan0  # once the portal lets you through
     ```
   '';
 }
