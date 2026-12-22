@@ -52,7 +52,8 @@ mkModule {
     names still resolve through `100.100.100.100` while every other query uses the encrypted
     upstreams.
 
-    Strict DNS-over-TLS cannot pass a captive portal. Until the portal is accepted, point the
+    Strict DNS-over-TLS cannot pass a captive portal. Hosts with the `captive-browser` module open
+    **Captive Portal Browser** instead. On other hosts, until the portal is accepted, point the
     Wi-Fi link at the network's resolver (replace `wlan0` and `192.168.1.1`):
 
     ```bash

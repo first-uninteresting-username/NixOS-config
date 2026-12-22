@@ -26,10 +26,20 @@ mkModule {
 
           useDHCP = false;
 
+          nftables.enable = true;
+
           firewall = {
             enable = true;
+            # libvirt accepts guest traffic in its own table, which does not override a drop
+            # here. Without these ports, guests get no address and no DNS.
+            interfaces.virbr0 = lib.mkIf config.virtualisation.libvirtd.enable {
+              allowedTCPPorts = [53];
+              allowedUDPPorts = [53 67];
+            };
           };
         };
+
+        virtualisation.containers.containersConf.settings.network.firewall_driver = "nftables";
 
         hardware.bluetooth = {
           enable = true;
@@ -131,4 +141,19 @@ mkModule {
         };
       };
   };
+  checks = {
+    self,
+    lib,
+    pkgs,
+    system,
+    ...
+  }:
+    lib.optionalAttrs (system == "x86_64-linux") {
+      nftables = import ./_checks/nftables.nix {inherit self pkgs;};
+    };
+  docs = ''
+    Sets up NetworkManager, Bluetooth, and the firewall. The firewall uses nftables, and so do
+    Podman, libvirt, and Tailscale. `nixos-firewall-tool` opens ports until the next reboot, for
+    example `run0 nixos-firewall-tool open tcp 8080`.
+  '';
 }

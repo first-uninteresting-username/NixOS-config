@@ -12,6 +12,8 @@ mkModule {
     Limine starts the system. Its installer creates Secure Boot keys once, in the preserved
     `/var/lib/sbctl`, and signs Limine with them on every rebuild. Nothing enrolls the keys
     automatically, so Secure Boot stays off until you complete the imperative steps.
+
+    The boot menu also offers Memtest86+, which tests the memory without starting NixOS.
   '';
   imperativeSteps = ''
     To turn on Secure Boot, first rebuild, reboot, and rebuild again: the second rebuild creates
@@ -45,6 +47,15 @@ mkModule {
           efiSupport = true;
           biosSupport = false;
           maxGenerations = 10;
+
+          # The installer signs this copy together with Limine, so it also starts with Secure Boot.
+          additionalFiles."efi/memtest86plus/memtest86plus.efi" = pkgs.memtest86plus.efi;
+          extraEntries = ''
+            /Memtest86+
+              comment: Test the memory for errors
+              protocol: efi_chainload
+              path: boot():/efi/memtest86plus/memtest86plus.efi
+          '';
 
           secureBoot = {
             enable = true;
