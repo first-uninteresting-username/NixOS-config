@@ -4,9 +4,9 @@
 
 name: Schedule updates
 
-# Cron cannot express a 27-hour period, so this checks every hour. Counting whole hours since
-# the Unix epoch, the flake.lock update starts when the count modulo 54 is 0 and the package
-# update when it is 27, so an update starts every 27 hours, alternating between the two.
+# GitHub delays and drops scheduled runs, so this never relies on a particular hour. Each run
+# compares the last start of both updates: once 27 hours have passed since the latest one, it
+# starts whichever update has waited longer, so the two alternate.
 on:
   schedule:
     - cron: "17 * * * *"
@@ -20,16 +20,29 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Start the update due this hour
+      - name: Start the update that is due
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          slot=$(( $(date +%s) / 3600 % 54 ))
-          case "$slot" in
-            0) workflow=flake-update.yaml ;;
-            27) workflow=update-packages.yaml ;;
-            *) echo "No update due (slot $slot of 54)."; exit 0 ;;
-          esac
-          gh workflow run "$workflow" --ref "${{ github.event.repository.default_branch }}"
-          echo "Started $workflow."
+          set -Eeuo pipefail
+          # Prints the epoch time of a workflow's latest start, or 0 when it never ran.
+          last_start() {
+            gh run list --workflow "$1" --branch "$BRANCH" --limit 1 --json createdAt \
+              --jq '.[0].createdAt // "1970-01-01T00:00:00Z" | fromdate'
+          }
+          flake=$(last_start flake-update.yaml)
+          packages=$(last_start update-packages.yaml)
+          if (( flake <= packages )); then
+            workflow=flake-update.yaml latest=$packages
+          else
+            workflow=update-packages.yaml latest=$flake
+          fi
+          age=$(( ($(date +%s) - latest) / 3600 ))
+          if (( age < 27 )); then
+            echo "No update due: the latest one started $age hours ago."
+            exit 0
+          fi
+          gh workflow run "$workflow" --ref "$BRANCH"
+          echo "Started $workflow; the latest update started $age hours ago."

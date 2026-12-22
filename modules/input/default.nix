@@ -13,11 +13,13 @@ mkModule {
       environment.variables = {
         XKB_DEFAULT_LAYOUT = "pl";
         XKB_DEFAULT_VARIANT = "";
-        XKB_DEFAULT_OPTIONS = "caps:escape";
+        XKB_DEFAULT_OPTIONS = "caps:swapescape";
       };
       services.xserver.xkb = {
         layout = "pl";
         variant = "";
+        # GDM and the console (through useXkbConfig) read this one.
+        options = "caps:swapescape";
       };
       services.libinput = {
         enable = true;
@@ -42,7 +44,7 @@ mkModule {
       home.keyboard = {
         layout = "pl";
         variant = "";
-        options = ["caps:escape"];
+        options = ["caps:swapescape"];
       };
     };
   };

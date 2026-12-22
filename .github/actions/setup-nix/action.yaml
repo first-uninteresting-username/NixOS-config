@@ -48,4 +48,4 @@ runs:
       with:
         name: matrix
         authToken: ${{ inputs.cachix-auth-token }}
-        installCommand: "nix profile add nixpkgs#cachix"
+        installCommand: "nix profile add --inputs-from . nixpkgs#cachix"

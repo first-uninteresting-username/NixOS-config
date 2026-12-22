@@ -34,7 +34,8 @@ mkModule {
         slssteam-moon.enable = true;
         # Broken: Steam's client is 64-bit now, but cloudredirect-moon only ships
         # a 32-bit cloud_redirect.so, so the preload is ignored with "wrong ELF
-        # class" in every 64-bit process. Re-enable once a 64-bit hook exists.
+        # class" in every 64-bit process. Re-enable once a 64-bit hook exists; it arrives by
+        # updating nix-crab, whose cloudredirect-moon input supplies the hook.
         cloudredirect.enable = false;
         cloudredirect.moon.enable = true;
       };

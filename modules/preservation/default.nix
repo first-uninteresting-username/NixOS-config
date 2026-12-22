@@ -9,6 +9,7 @@ mkModule {
     Selected modules declare system and home state with their `state` field.
     With `preservationEnable` true, this module keeps that state under `/persist`:
     system paths at their absolute location and home paths under the user's home.
+    A path below another kept directory gets no mount of its own.
     The host documentation's State page lists every declared path.
   '';
   state = {
@@ -57,14 +58,19 @@ mkModule {
       ...
     }: let
       entries = scope: kind: lib.concatMap (declared: declared.${kind}) (builtins.attrValues state.${scope});
-      # A separate /var/lib filesystem already retains its contents.
-      outsideVarLib = entry: let
-        path =
-          if builtins.isString entry
-          then entry
-          else entry.directory or entry.file;
+      pathOf = entry:
+        if builtins.isString entry
+        then entry
+        else entry.directory or entry.file;
+      # A path below a preserved directory is already kept, so it needs no mount of its own.
+      # Entries with settings, such as a mode or a symlink, still apply.
+      withoutNested = scope: let
+        parents = map (entry: "${lib.removeSuffix "/" (pathOf entry)}/") (entries scope "directories");
+        nested = path: lib.any (parent: lib.hasPrefix parent path && lib.removeSuffix "/" path + "/" != parent) parents;
       in
-        !(config.fileSystems ? "/var/lib" && lib.hasPrefix "/var/lib" path);
+        lib.filter (entry: !(builtins.isString entry && nested entry));
+      # A separate /var/lib filesystem already retains its contents.
+      outsideVarLib = entry: !(config.fileSystems ? "/var/lib" && lib.hasPrefix "/var/lib" (pathOf entry));
     in {
       imports = [
         inputs.preservation.nixosModules.preservation
@@ -90,11 +96,11 @@ mkModule {
           enable = true;
           preserveAt."/persist" = {
             commonMountOptions = ["x-gvfs-hide"];
-            directories = lib.filter outsideVarLib (entries "nixos" "directories");
-            files = lib.filter outsideVarLib (entries "nixos" "files");
+            directories = lib.filter outsideVarLib (withoutNested "nixos" (entries "nixos" "directories"));
+            files = lib.filter outsideVarLib (withoutNested "nixos" (entries "nixos" "files"));
             users.${userName} = {
-              directories = entries "home" "directories";
-              files = entries "home" "files";
+              directories = withoutNested "home" (entries "home" "directories");
+              files = withoutNested "home" (entries "home" "files");
             };
           };
         };

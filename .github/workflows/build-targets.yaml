@@ -60,7 +60,7 @@ jobs:
           if [[ "$CACHE_WRITE" == true && -n "$CACHIX_AUTH_TOKEN" ]]; then
             args+=(--cachix-cache matrix)
           fi
-          nix run github:Mic92/nix-fast-build -- "${args[@]}" 2>&1 | tee logs/build.log
+          nix run --inputs-from . nixpkgs#nix-fast-build -- "${args[@]}" 2>&1 | tee logs/build.log
 
       - name: Collect derivation failure logs
         if: failure()

@@ -1,93 +1,73 @@
-# Usage docs
+# Rebuild and deploy
 
-## Internal
+Every command on this page that applies a configuration uses remote `main`, except deploying
+from a checkout. To validate a branch, build it instead; see [checks](checks.md#validate-locally).
 
-### Packages
+## Rebuild the current host
 
-All imported packages are available in self.
+Hosts that select the `update` module have these commands:
 
-To use a package in a module, you need to:
+| Command | Effect |
+| --- | --- |
+| `rebuild` | Build `main` for this host and make it the default for the next boot. |
+| `rebuild-switch` | Build `main` for this host and activate it immediately. |
+| `rebuild-nisha` | Deploy `main` to nisha. |
 
-- Add `self` to the top level inputs
-- Add `pkgs` to the home manager or nixos module input (depending where you use it)
-- Find the package name
+These hosts also upgrade themselves: `nixos-upgrade.timer` runs `nixos-rebuild boot` on `main`
+after boot and weekly, so a merged change becomes active after a later reboot.
 
-After those steps are complete, you can address the package and use it with:
+## Deploy a remote host
 
-```nix
-self.packages.${pkgs.stdenv.hostPlatform.system}.PACKAGE_NAME
-```
-
-### Modules
-
-To use modules in other modules or configurations, you need to:
-
-- Add `self` to the top level inputs
-- Check if the module needs any other modules or options set to work
-- Find the name of the module.
-
-Using the module:
-
-```nix
-# Importing
-imports = [
-  self.nixosModules.MODULE_NAME
-];
-# Adding to module list in the host declaration
-modules = [
-  self.nixosModules.MODULE_NAME
-];
-```
-
-### CloudRedirect
-
-CloudRedirect is disabled in `modules/gaming/default.nix` because it is broken. Steam's client
-is 64-bit now, and cloudredirect-moon only ships a 32-bit `cloud_redirect.so`, which the
-client cannot load. Set `programs.nix-crab.cloudredirect.enable = true` again once
-cloudredirect-moon publishes a 64-bit hook. The hook comes from nix-crab's
-`cloudredirect-moon` input, so updating that input picks up a new build.
-
-### Remote deployments
-
-Hosts listed in `deploy/default.nix` are deployed with [deploy-rs](https://github.com/serokell/deploy-rs).
-Hosts that select the `update` module get `rebuild-nisha` next to `rebuild`. It deploys `main` to nisha:
+[deploy-rs](https://github.com/serokell/deploy-rs) deploys the nodes in `deploy/default.nix`.
+Each node has a `rebuild-<node>` app:
 
 ```bash
-rebuild-nisha
+# Deploy main. `config` is a registry alias on hosts that select the nix module.
+nix run config#rebuild-nisha
+# Deploy the current checkout, for example to try a branch.
+nix run .#rebuild-nisha
 ```
 
-Elsewhere, `nix run config#rebuild-nisha` does the same. To test a branch before merging, run
-`nix run .#rebuild-nisha` from its checkout.
-
-nisha builds its own closure, because the x86_64 hosts cannot build aarch64-linux. deploy-rs then asks for
-your sudo password on nisha. If the new generation breaks SSH, deploy-rs rolls back to the previous one.
 Extra arguments go to deploy-rs, for example `rebuild-nisha --dry-activate`.
 
-### Editors
+nisha builds its own closure, because the x86_64 hosts cannot build aarch64-linux. deploy-rs asks
+for the sudo password on nisha. If the new generation breaks SSH, deploy-rs rolls back.
 
-The `IDE` host ID installs the editor-independent tools: `micro` as `EDITOR`, `nil`, Alejandra,
-the Android tools, and the `wakatime` module's Hackatime configuration. AI coding activity is
-reported only for files under `~/Agents`. Add one editor ID next to it:
+## Read a host's documentation
 
-| Host ID | Editor | Use it when |
-| --- | --- | --- |
-| `ide-proper` | Gram | The host has a GPU. |
-| `ide-lite` | Kate | The host renders on the CPU, for example over xrdp. |
+`open-docs` shows the documentation of the modules that the host selects, including manual setup
+steps. See [host documentation](modules.md#read-host-documentation).
+
+## Use this flake elsewhere
+
+Add the flake as an input, then import modules by name:
 
 ```nix
-ids = ["IDE" "ide-lite" ...];
+{
+  inputs.nixos-config.url = "github:first-uninteresting-username/NixOS-config";
+
+  outputs = {nixpkgs, nixos-config, ...}: {
+    nixosConfigurations.example = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs.userName = "alice";
+      modules = [
+        nixos-config.nixosModules.audio
+        # Your hardware, users, and state versions.
+      ];
+    };
+  };
+}
 ```
 
-Kate is configured to match Gram where Kate allows: the same language servers and formatters,
-format on save, Hackatime heartbeats, and a similar layout.
-Each module's own documentation lists the details.
+- `nixosModules.<name>` integrates Home Manager and embeds the module's home section under
+  `userName`. `homeModules.<name>` serves standalone Home Manager.
+- Pass [common arguments](module-reference.md) and module arguments through `specialArgs`, or
+  `extraSpecialArgs` for standalone Home Manager. The [library API][direct-consumers] describes
+  precedence.
+- Set the Home Manager `home.stateVersion` for that user yourself.
+- Packages are available as `nixos-config.packages.<system>.<name>`.
 
-## External
+If a module does not work outside this repository, open an
+[issue](https://github.com/first-uninteresting-username/NixOS-config/issues).
 
-External usage is highly dependant on your nixos configuration framework.
-
-Currently, I'm the only user of this flake.
-If you are interested in using anything from this flake and don't know how to do it, please create an issue, I will try to help you.
-If you use this flake, please create a section for your framework.
-
-Generally, you almost always need `custom.user = "name-of-your-user"` set. You also need to have home manager enabled.
+[direct-consumers]: https://github.com/first-uninteresting-username/NixOS-config/blob/main/lib/modules/README.md#arguments-and-home-manager-integration

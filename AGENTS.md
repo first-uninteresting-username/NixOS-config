@@ -1,8 +1,22 @@
 # AGENTS.md
 
-Guidance for agents working in this NixOS configuration flake. Reviewers apply the same rules
-through [REVIEW.md](REVIEW.md); the module API is documented in
-[lib/modules/README.md](lib/modules/README.md).
+Rules for agents working in this NixOS configuration flake. Read the page for your task before
+editing:
+
+| Task | Read |
+| --- | --- |
+| Write or change a module | [docs/modules.md](docs/modules.md) |
+| Look up constructors, argument binding, or discovery | [lib/modules/README.md](lib/modules/README.md) |
+| Look up a shared argument | `arguments/` |
+| Add a host | [docs/host-creation-guide.md](docs/host-creation-guide.md) |
+| Install a host | [docs/install-guide.md](docs/install-guide.md) |
+| Rebuild or deploy, when asked | [docs/usage.md](docs/usage.md) |
+| Add or debug a check, or read a CI result | [docs/checks.md](docs/checks.md) |
+| Update or pin a package | [docs/package-updates.md](docs/package-updates.md) |
+| Review a change | [REVIEW.md](REVIEW.md) |
+| Merge PRs, when asked | [merge-prs skill](.agents/skills/merge-prs/SKILL.md) |
+
+For one module's behavior, read its `docs` field and comments in `modules/<name>/default.nix`.
 
 ## Workflow
 
@@ -16,7 +30,8 @@ through [REVIEW.md](REVIEW.md); the module API is documented in
 5. Validate (see [Validation](#validation)), push the branch, and open or update a pull request
    against `main`.
 6. Leave merging to the maintainer. Do not merge PRs or enable auto-merge unless explicitly
-   asked; the `merge-prs` skill is the sanctioned way to do so when requested.
+   asked; the `merge-prs` skill is the sanctioned way to do so when requested. It combines
+   several PRs into one branch, so CI runs once instead of once per PR.
 
 Never commit or push to `main`. If authentication, network access, or permissions block a push
 or PR, keep the work on its branch and report the blocker.

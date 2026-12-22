@@ -50,6 +50,8 @@ mkModule {
           // {
             enable = true;
             autoEnable = false;
+            # Stylix lags the unstable release number that Nixpkgs and Home Manager use.
+            enableReleaseChecks = false;
           };
       };
     };
@@ -76,6 +78,9 @@ mkModule {
           // {
             autoEnable = true;
             enable = true;
+            enableReleaseChecks = false;
+            # Its theme goes into tui.json, which OpenCode 2 ignores.
+            targets.opencode.enable = false;
           };
       };
     };

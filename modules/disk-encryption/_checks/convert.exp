@@ -1,0 +1,15 @@
+# Answer every prompt of encrypt-disk; passphrase prompts accept only a terminal.
+set timeout 60
+spawn encrypt-disk
+expect {
+  "Type ENCRYPT" { send "ENCRYPT\r"; exp_continue }
+  -nocase -re {passphrase[^\n]*: ?$} {
+    # cryptsetup discards input typed before it turns off echo.
+    sleep 1
+    send "hunter2-hunter2\r"
+    exp_continue
+  }
+  timeout { puts "no known prompt appeared"; exit 1 }
+  eof
+}
+exit [lindex [wait] 3]

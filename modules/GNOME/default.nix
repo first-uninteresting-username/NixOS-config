@@ -305,7 +305,6 @@ mkModule {
             shift-middle-click-action = "launch";
           };
           "org/gnome/shell/extensions/gsconnect" = {
-            devices = [];
             enabled = true;
             missing-openssl = false;
           };

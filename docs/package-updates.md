@@ -34,9 +34,11 @@ nix build .#orchard-cli .#checks.x86_64-linux.orchard-cli
 
 ## Scheduled updates
 
-The **Update Packages** workflow runs the same command every 54 hours. The hourly
-**Schedule updates** workflow starts an update every 27 hours, alternating between the
-`flake.lock` update and the package update. When packages changed, the workflow closes an
+The **Update Packages** workflow runs the same command about every 54 hours. The hourly
+**Schedule updates** workflow reads when each update last started. Once 27 hours have passed
+since the latest start, it starts whichever of the `flake.lock` update and the package update
+has waited longer. GitHub delays and drops scheduled runs, so a missed hour only postpones an
+update until the next run. A manual start counts too. When packages changed, the workflow closes an
 unmerged earlier package update pull request, deletes its branch, and opens a new
 `chore(update)/package-updates` pull request with every successful update. It then fails the
 run if any package failed. A manual run accepts a JSON array of export

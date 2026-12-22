@@ -1,4 +1,4 @@
-# Checks
+# Checks and CI
 
 Behavioral checks target failures that evaluation and package builds cannot detect. Use a
 check when an integration is likely to break, or when a regression escaped earlier validation. Test
@@ -28,14 +28,15 @@ production secrets or execute VM tests.
 | Basic validation | Every PR, pushes to main, and full runs | Reuse **Flake check** to build the `lint` check, run the module-library diagnostics and branch-policy tests, and evaluate `nix flake check --no-build --all-systems`. |
 | Non-ISO packages | Affected module directories in a PR; all on full runs | Build selected exported packages on their supported systems. Shared infrastructure changes select all non-ISO packages. |
 | Behavioral tests | Affected files in a PR; complete suite on full runs | Build selected runtime and module-library checks. Any `flake.lock` change selects the complete non-ISO suite. |
+| Installed hosts | `flake.lock` changes in a PR; full runs | Build armin, victim, and nisha. Hosts upgrade from main and lock updates merge automatically, so the builds gate the merge. |
 | ISO images and smoke tests | **ISO build** on demand | Build john, wall-e, or both at a selected ref and boot the actual exported images. |
-| Weekly master check | Thursday at 08:00 UTC on main | Basic validation, all non-ISO packages, the complete test suite, all four hosts, both ISO images, and both ISO smoke tests. |
+| Weekly master check | Thursday at 08:00 UTC on main | Basic validation, all non-ISO packages, the complete test suite, all five hosts, both ISO images, and both ISO smoke tests. |
 
 **Flake build** also supports a manual full run on its selected workflow ref. The exported
 `githubActions` matrices come from `github-actions/default.nix`. ISO package identity is
 explicit: only `packages.x86_64-linux.host-john` and `packages.x86_64-linux.host-wall-e` move to the
 ISO tier. Other package names and systems remain in the ordinary package matrix. Host
-discovery preserves armin, victim, john, and wall-e even though they share a system.
+discovery keeps armin, victim, john, and wall-e apart even though they share a system.
 
 Builds use `nix-fast-build --skip-cached`. Every selected package stays in its matrix;
 a cached output can finish without rebuilding, while an uncached output must build. Cache publication is
@@ -66,15 +67,14 @@ suite so the initial migration remains covered. Evaluation errors never trigger 
 A change anywhere inside a module directory selects every check and package declared in
 that directory. Multiple declarations in one directory share its trigger. A module without
 checks adds no behavioral tests merely because it changes; its exported packages still build.
-Checks export derivations directly. They have no cross-module watched-file list: importing
-another module into a fixture does not make changes to that module select the fixture's checks.
-Older merge-base metadata remains readable, but its watched files do not affect selection.
+Importing another module into a fixture does not make changes to that module select the
+fixture's checks, so build such checks locally when you change the imported module.
 See [Output ownership][output-ownership] for the declaration format.
 
 Core infrastructure selects all non-ISO checks and packages: `flake.nix`, `flake.lock`, `lib/`,
 `arguments/`, `github-actions/`, shared user/Home Manager composition, `.github/nix.conf`,
 `.github/actions/`, the selection and aggregate scripts, and the flake-check, flake-build,
-build-targets, and iso-build workflows. The selector contains this explicit list. Host declarations,
+build-targets, and iso-build workflows. `CORE` in the selector is the authoritative list. Host declarations,
 development tools, other workflows/scripts, documentation, and unknown Nix files do not fan out to
 module checks. Add new shared infrastructure to the core list when introducing it.
 Documentation-only changes outside module directories omit both build tiers. The workflow summary
@@ -87,22 +87,23 @@ standalone Home Manager activation derivation without building its application
 dependencies. Packages follow their per-system export availability.
 The `iso-` checks and explicit ISO packages remain in the separate ISO tier, including after
 lock-file changes. Scheduled/manual full runs still build every ordinary package and check,
-all four hosts, both ISO images, and both smoke checks. An ordinary PR can explicitly omit
+all five hosts, both ISO images, and both smoke checks. An ordinary PR can explicitly omit
 an empty package or check selection.
 
 ## Required status and logs
 
 Keep **all-systems-passed** as the stable required branch-protection status. It requires
 basic validation and discovery to succeed. Selected package and test tiers must succeed;
-only an explicitly empty selection may produce a skipped package or test job. Host and ISO jobs
-must be skipped on ordinary PRs and succeed on full runs. Missing, failed, cancelled,
+only an explicitly empty selection may produce a skipped package or test job. Host jobs must
+succeed on full runs and when `flake.lock` changes, and ISO jobs on full runs; both must be
+skipped otherwise. Missing, failed, cancelled,
 pending, or unexpectedly skipped required tiers fail the aggregate.
 
 Superseded PR runs are cancelled. Build and validation failures upload logs for 14 days;
 GitHub also retains runner logs. Weekly failures create or update the `ci-failure` issue
 with links to failed jobs. Test-selection matrices are retained as workflow artifacts.
 
-## Retained checks
+## Scope of the suite
 
 Checks cover repository-owned behavior. The suite does not test upstream service defaults,
 GNOME sessions, Wi-Fi profiles, printing discovery, generated documentation, or host option
@@ -110,6 +111,9 @@ assignments. Linting, library diagnostics, branch-policy tests, and full flake e
 basic validation on every run. The diagnostics (`lib/modules/tests/run.py`) evaluate invalid
 fixtures for both systems outside the sandbox, because a derivation cannot capture a Nix throw
 message; the exports check does not repeat the evaluation assertions.
+
+List every check with `nix eval --json .#checks.x86_64-linux --apply builtins.attrNames`; each
+module's `_checks/` directory holds its fixtures. These checks cover shared behavior:
 
 | Check | Observable contract |
 | --- | --- |
@@ -126,22 +130,23 @@ probe loads this repository's generated Fish configuration, beyond upstream's
 [generic shell tests][fish-tests].
 
 Fixtures use disposable public credentials and local rebuild recorders. They never deploy a
-system or use production credentials. The documentation site generates
-`docs/module-reference.md` through `module-docs-update` while it builds; the file is not
-committed and has no test.
+system or use production credentials.
 
-## Local validation and deliberate regressions
+## Validate locally
 
-Evaluate the flake and build a selected behavioral test:
+Evaluate the flake on the local system, then build the affected behavioral test. CI evaluates
+both systems:
 
 ```bash
-nix flake check --no-build --all-systems
+nix flake check --no-build
 nix build -L .#checks.x86_64-linux.update
 ```
 
 Evaluation does not execute VM tests. ISO checks require KVM; the CI runner
 makes `/dev/kvm` available to builders. Failed test scripts include service diagnostics or
 serial logs. Use `--keep-failed` when investigating locally.
+
+### Deliberate regressions
 
 Some checks have a `-regression` companion that proves the check can fail. The companion
 builds a deliberately broken variant of the same test through
@@ -194,7 +199,7 @@ Deleted branch names appear in the workflow summary.
 
 **Update flake.lock** enables GitHub auto-merge, with a merge commit, on the PR it opens.
 The PR changes only `flake.lock`, and the `main` ruleset requires `all-systems-passed`,
-so GitHub merges it once **Flake build** succeeds. The workflow uses the `PAT` secret, so
+so GitHub merges it once **Flake build**, including the armin, victim, and nisha builds, succeeds. The workflow uses the `PAT` secret, so
 the PR runs CI and the merge commit triggers push workflows. [Package updates](package-updates.md)
 and every other PR still require a manual merge. Renovate merges its own container image
 updates according to `renovate.json`.

@@ -6,25 +6,19 @@ mkModule {
   name = "programs-desktop";
   ids = ["programs-desktop"];
   state = {
-    nixos.directories = [
-      "/var/lib/kdeconnect"
-    ];
     home.directories = [
-      ".config/kdeconnect"
+      ".config/gsconnect"
     ];
   };
   module = _: {
     nixos = {pkgs, ...}: {
       programs = {
-        kdeconnect.enable = true;
-      };
-
-      # Probably not the right place for that
-      services.ananicy = {
-        # Temporary
-        enable = false;
-        package = pkgs.ananicy-cpp;
-        rulesProvider = pkgs.ananicy-rules-cachyos;
+        # GSConnect speaks the same protocol inside GNOME Shell. This option opens its ports;
+        # running KDE Connect next to it makes both fight over port 1716.
+        kdeconnect = {
+          enable = true;
+          package = pkgs.gnomeExtensions.gsconnect;
+        };
       };
     };
     home = {pkgs, ...}: {

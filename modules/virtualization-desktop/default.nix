@@ -27,10 +27,6 @@ mkModule {
           defaultNetwork.settings.dns_enabled = true;
         };
       };
-      boot.kernelModules = [
-        "binder_linux"
-        "ashmem_linux"
-      ];
     };
     home = {
       pkgs,

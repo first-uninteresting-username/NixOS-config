@@ -70,8 +70,10 @@ mkModule {
         alsa.enable = true;
         alsa.support32Bit = true;
         pulse.enable = true;
-        jack.enable = true;
       };
+
+      # Runs JACK applications on PipeWire: pw-jack <command>.
+      environment.systemPackages = [pkgs.pipewire.jack];
 
       services.udev.extraRules = lib.mkAfter ''
         ACTION=="add", SUBSYSTEM=="sound", \

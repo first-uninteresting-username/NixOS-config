@@ -9,11 +9,15 @@ packages, checks, documentation, and companion sources. See the
 
 Hosts declare `name`, `role` (`nixos` or `home`), `system`, `ids`, and `args`.
 A module is selected when the host contains every one of its IDs. Empty IDs match all
-hosts. IDs do not add dependencies automatically. The `GNOME` ID selects GNOME and its
-complete utility set. Select `fish` for the login shell and `shell` for shared
-command-line tools. Hosts also explicitly select related IDs such as `wayland`, `stylix`,
-and `home-manager`. The `hack` ID selects Hack and its API-key integration. Stylix uses
-MoreWaita icons directly; desktop, shell, and icon choices need no host arguments.
+hosts. IDs do not add dependencies automatically, so a host that selects `GNOME` also lists
+related IDs such as `wayland`, `stylix`, and `home-manager`. A module's `docs` field names
+companion IDs where they matter.
+
+Find the hosts and modules that use an ID:
+
+```bash
+git grep -n '"<id>"' -- hosts modules
+```
 
 IDs need no matching empty module declaration. A module exists only when it contributes
 configuration, state, packages, checks, assertions, or documentation.
@@ -86,9 +90,9 @@ A module's `default` package exports under its module name. Other packages expor
 `<module>-<package>`; checks follow the same rule. Exports exist independently of host
 selection. Installing a package requires an explicit system or home setting.
 
-For example, `orchard-cli` exports `orchard-cli`. Other renamed outputs include
-`update-rebuild`, `secrets-sops-easy`, `GNOME-hackastats`, and `GNOME-hexecute-gnome`.
-ISO packages are `host-john` and `host-wall-e`; their checks remain `iso-john` and
+For example, the `orchard-cli` module exports `orchard-cli`, and the `update` module's `rebuild`
+package exports as `update-rebuild`. Inside its own module, a section reaches the package through
+the requested `packages` argument, as in the example above. ISO packages are `host-john` and `host-wall-e`; their checks remain `iso-john` and
 `iso-wall-e` in the separate ISO tier.
 
 Packages that pin an upstream release declare `passthru.updateScript` with
@@ -98,8 +102,7 @@ Packages that pin an upstream release declare `passthru.updateScript` with
 Checks use independent fixtures with explicit argument values. Existing VM checks live in
 module-local `_checks/` directories, and KVM checks run only on x86_64-linux.
 CI selects affected checks and packages from generated ownership metadata at the merge
-base and head revisions. Module directories and explicitly watched files trigger their
-owned targets; shared infrastructure changes select the full non-ISO suite. The
+base and head revisions: a change inside a module directory triggers that module's targets. The
 [checks guide](checks.md) describes selection, validation, and the separate ISO tier.
 
 ## Read host documentation
@@ -139,7 +142,8 @@ nix build .#nixosConfigurations.armin.documentation.package
 nix run .#module-docs-update
 ```
 
-The reference is generated; do not edit it manually.
+The command writes `docs/module-reference.md`, which the documentation site generates when it
+builds. Change the declarations in `arguments/` instead of the generated file.
 
 [module-api]: https://github.com/first-uninteresting-username/NixOS-config/blob/main/lib/modules/README.md
 [host-documentation]: https://github.com/first-uninteresting-username/NixOS-config/blob/main/lib/modules/README.md#host-documentation

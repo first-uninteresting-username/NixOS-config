@@ -42,7 +42,7 @@ mkModule {
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBwrQNIOTZaInBX4JXE9NKhv2WLyAnpuvwP2Ku9yX3H4 nisha_usb_key"
       ];
 
-      # Reach the desktop through an SSH tunnel; the RDP port stays closed.
+      # Reach the desktop through an SSH tunnel; xrdp accepts only loopback.
       services.xrdp = {
         enable = true;
         defaultWindowManager = "startxfce4";
@@ -64,6 +64,12 @@ mkModule {
           rdp_layout_pl=pl
           EOF
         '';
+      };
+
+      # The xrdp module can only bind to every interface.
+      systemd.services.xrdp.serviceConfig = {
+        IPAddressAllow = "localhost";
+        IPAddressDeny = "any";
       };
 
       system.stateVersion = "26.11";

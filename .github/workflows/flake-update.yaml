@@ -4,7 +4,7 @@
 
 name: Update flake.lock
 
-# Started every 54 hours by update-scheduler.yaml, alternating with update-packages.yaml.
+# Started about every 54 hours by update-scheduler.yaml, alternating with update-packages.yaml.
 on:
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ secrets.PAT }}
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-nix
         with:
@@ -33,7 +33,7 @@ jobs:
       - name: Check for changes
         id: changes
         run: |
-          git diff --exit-code flake.lock || echo "changed=true" >> $GITHUB_OUTPUT
+          git diff --exit-code flake.lock || echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Open PR if changed
         id: cpr
