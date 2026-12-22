@@ -68,7 +68,12 @@
       unencrypted. Add the `disk-unlock-login` ID after the conversion to skip the login screen.
     '';
     imperativeSteps = ''
-      Encrypt the existing disk without reinstalling. Back up first: an in-place conversion
+      A fresh install formats the disk encrypted, because the host's disko layout declares LUKS.
+      Write the passphrase to a file on the source machine and pass
+      it to nixos-anywhere with `--disk-encryption-keys /tmp/disk.key <file>`. Installing erases
+      the disk.
+
+      An existing installation keeps its data with a one-time conversion instead. Back up first: an in-place conversion
       rewrites every block, and a failing disk or a damaged filesystem can lose data.
 
       1. Rebuild with this module selected and reboot once.
