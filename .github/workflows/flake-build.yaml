@@ -35,6 +35,7 @@ jobs:
       hostsMatrix: ${{ steps.matrices.outputs.hostsMatrix }}
       isosMatrix: ${{ steps.matrices.outputs.isosMatrix }}
       fullRun: ${{ steps.matrices.outputs.fullRun }}
+      hostsSelected: ${{ steps.matrices.outputs.hostsSelected }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -59,15 +60,27 @@ jobs:
 
           mode="pr"
           full_run=false
+          hosts=false
           if [[ "$EVENT_NAME" == pull_request ]]; then
             merge_base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
             # Only pre-v3 revisions may omit metadata; evaluation failures stop discovery.
             nix eval --json "git+file://$PWD?rev=$merge_base#githubActions" \
               --apply 'actions: actions.selection or null' > ci-matrices/base.json
+            # Lock updates merge automatically and hosts upgrade from main, so build the
+            # installed hosts first. The ISO hosts stay in the weekly run.
+            if ! git diff --quiet "$merge_base" "$HEAD_SHA" -- flake.lock; then
+              hosts=true
+              nix eval --json '.#githubActions.hosts' |
+                jq -c '.include |= map(select(.name | IN("john", "wall-e") | not))' \
+                > ci-matrices/hosts.json
+              jq -e '.include | length == 3' ci-matrices/hosts.json > /dev/null
+              echo "hostsMatrix=$(cat ci-matrices/hosts.json)" >> "$GITHUB_OUTPUT"
+            fi
           fi
           if [[ "$EVENT_NAME" != pull_request ]]; then
             mode="weekly"
             full_run=true
+            hosts=true
             nix eval --json '.#githubActions.hosts' > ci-matrices/hosts.json
             nix eval --json '.#githubActions.isos' > ci-matrices/isos.json
             nix eval --json '.#githubActions.isoTests' > ci-matrices/iso-tests.json
@@ -79,6 +92,7 @@ jobs:
               ci-matrices/isos.json ci-matrices/iso-tests.json)" >> "$GITHUB_OUTPUT"
           fi
           echo "fullRun=$full_run" >> "$GITHUB_OUTPUT"
+          echo "hostsSelected=$hosts" >> "$GITHUB_OUTPUT"
           python3 .github/scripts/select-tests.py \
             --base "$BASE_SHA" --head "$HEAD_SHA" \
             --head-json ci-matrices/head.json --base-json ci-matrices/base.json --mode "$mode" \
@@ -87,7 +101,9 @@ jobs:
           {
             echo
             if [[ "$full_run" == true ]]; then
-              echo 'This full run also builds all four hosts, both ISO images, and both ISO smoke tests.'
+              echo 'This full run also builds all five hosts, both ISO images, and both ISO smoke tests.'
+            elif [[ "$hosts" == true ]]; then
+              echo 'flake.lock changed, so this run also builds armin, victim, and nisha.'
             else
               echo 'Host and ISO jobs are intentionally omitted from the PR gate.'
             fi
@@ -126,14 +142,14 @@ jobs:
       CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   hosts:
-    name: All hosts
+    name: Hosts
     needs: discover
-    if: needs.discover.outputs.fullRun == 'true'
+    if: needs.discover.outputs.hostsSelected == 'true'
     uses: ./.github/workflows/build-targets.yaml
     with:
       matrix: ${{ needs.discover.outputs.hostsMatrix }}
       ref: ${{ needs.discover.outputs.ref }}
-      cache-write: true
+      cache-write: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     secrets:
       CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
@@ -170,6 +186,7 @@ jobs:
           ISOS: ${{ needs.isos.result }}
           SELECTED_PACKAGES: ${{ needs.discover.outputs.packagesSelected }}
           SELECTED_TESTS: ${{ needs.discover.outputs.testsSelected }}
+          SELECTED_HOSTS: ${{ needs.discover.outputs.hostsSelected }}
           FULL_RUN: ${{ github.event_name != 'pull_request' }}
         run: |
           python3 .github/scripts/aggregate-status.py \
@@ -177,7 +194,8 @@ jobs:
             --job "packages=$PACKAGES" --job "tests=$TESTS" \
             --job "hosts=$HOSTS" --job "isos=$ISOS" \
             --selected-packages "${SELECTED_PACKAGES:-true}" \
-            --selected-tests "${SELECTED_TESTS:-true}" --weekly "$FULL_RUN"
+            --selected-tests "${SELECTED_TESTS:-true}" \
+            --selected-hosts "${SELECTED_HOSTS:-true}" --weekly "$FULL_RUN"
 
   report:
     name: Report weekly failures
