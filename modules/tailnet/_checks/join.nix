@@ -40,6 +40,8 @@ in
       };
       client = {
         imports = [self.nixosModules.tailnet common];
+        # The desktops use nftables; the server keeps iptables, like nisha.
+        networking.nftables.enable = true;
         # The key arrives during the test, so autoconnect is started by hand.
         systemd.services.tailscaled-autoconnect.wantedBy = pkgs.lib.mkForce [];
       };

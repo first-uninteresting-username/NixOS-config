@@ -16,8 +16,12 @@ mkModule {
       secretsEnable,
       ...
     }: {
-      config =
+      config = lib.mkMerge [
         {
+          # Tailscale otherwise guesses, and can pick iptables on an nftables host.
+          systemd.services.tailscaled.environment = lib.mkIf config.networking.nftables.enable {
+            TS_DEBUG_FIREWALL_MODE = "nftables";
+          };
           services.tailscale = {
             enable = true;
             openFirewall = true;
@@ -26,13 +30,14 @@ mkModule {
             extraUpFlags = ["--login-server=${loginServer}"];
           };
         }
-        // lib.optionalAttrs secretsEnable {
+        (lib.optionalAttrs secretsEnable {
           sops.secrets."HEADSCALE_PREAUTH_KEY".path = authKeyFile;
           systemd.services.tailscaled-autoconnect = lib.mkIf config.sops.useSystemdActivation {
             after = ["sops-install-secrets.service"];
             requires = ["sops-install-secrets.service"];
           };
-        };
+        })
+      ];
     };
   };
   checks = {
