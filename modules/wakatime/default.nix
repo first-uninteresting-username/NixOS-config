@@ -81,7 +81,7 @@ mkModule {
             path = "${home}/.wakatime.cfg";
             owner = userName;
             group = userName;
-            mode = "0444";
+            mode = "0400";
           };
         };
       };
