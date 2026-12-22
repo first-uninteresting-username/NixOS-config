@@ -11,6 +11,7 @@ the host's disko configuration, which **erases the target disk**.
   the root password is `nixos`.
 - A host declaration merged to `main`; see [create a host](host-creation-guide.md).
 - The host's age identity in `keys.txt`, when the host sets `secretsEnable = true`.
+- A disk passphrase, when the host's disko configuration declares LUKS.
 
 ## Seed the age identity
 
@@ -29,6 +30,18 @@ chmod 600 "$keys/keys.txt"
 nixos-anywhere copies these permissions and makes root the owner on the target. The staged
 directory holds a private key: keep it outside any Git checkout and delete it afterwards.
 
+## Write the disk passphrase
+
+Skip this step for hosts without LUKS in their disko configuration. In the same directory, write
+the passphrase to a file without a trailing newline. Run this in Bash:
+
+```bash
+(umask 077; IFS= read -rsp "Passphrase: " p; printf %s "$p" > disk.key)
+```
+
+disko reads the passphrase from `/tmp/disk.key` on the target while it formats the disk. Keep the
+local file outside any Git checkout and delete it after the installation.
+
 ## Install
 
 Replace `HOST` with the host name and `ADDRESS` with the target's IP address or DNS name:
@@ -36,11 +49,12 @@ Replace `HOST` with the host name and `ADDRESS` with the target's IP address or 
 ```bash
 nix run github:nix-community/nixos-anywhere -- \
   --flake "github:first-uninteresting-username/NixOS-config#HOST" \
+  --disk-encryption-keys /tmp/disk.key ./disk.key \
   --extra-files ./tmp \
   --target-host "root@ADDRESS"
 ```
 
-Without secrets, omit `--extra-files`.
+Without LUKS, omit `--disk-encryption-keys`. Without secrets, omit `--extra-files`.
 
 ## Finish
 
