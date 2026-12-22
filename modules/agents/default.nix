@@ -46,7 +46,9 @@ mkModule {
     refuses to edit it; declare servers in `programs.mcp.servers` instead. fx gets secret
     headers from `{file:}` references through environment variables that its wrapper reads
     from those files: a bearer `Authorization` header through `bearer_token_env`, and other
-    headers through `''${VAR}` expansion. fx has no `headersHelper`. ACP sessions read
+    headers through `''${VAR}` expansion. fx has no `headersHelper`. fx rejects servers that
+    only speak MCP 2024-11-05, so it reaches those, currently `memory`, through a local
+    `mcp-proxy` that reads the bearer token itself. ACP sessions read
     `mcp.json` without expansion, so they neither get these secrets nor skip optional servers.
     Activation merges managed keys into the mutable `~/.fx/settings.json`: automatic upgrades
     off, `/nix/store` as a skill symlink authority so Home Manager skills load, and the skill
