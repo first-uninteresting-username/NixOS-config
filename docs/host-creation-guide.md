@@ -1,4 +1,7 @@
-# Host creation guide
+# Create a host
+
+A new host needs a declaration, a hardware module, and, with secrets enabled, its credentials.
+[Install it](install-guide.md) after the change reaches `main`.
 
 ## Choose a host name and architecture
 
@@ -10,7 +13,7 @@ use UEFI and x86_64-linux. The flake also supports aarch64-linux package and che
 Copy `hosts/_template.nix` to `hosts/<name>.nix`, or use an existing host declaration as
 the starting point for similar hardware. Set `name`, `role`, `system`, `ids`, and `args`.
 The registry derives `hostName` from `name`; do not add it to `args`. Discovery passes
-each declaration to the registry’s `mkHost` constructor automatically. Do not import
+each declaration to the registry's `mkHost` constructor automatically. Do not import
 repository declarations or call `mkHost` manually in a host file.
 
 A host selects a module when it contains every module ID. Related IDs are explicit:
@@ -31,6 +34,7 @@ Place companion files such as `disko.nix` and `facter.json` under an underscore-
 Generate a hardware report on the intended host:
 
 ```bash
+# On an installation ISO. On an installed host, use run0 instead of sudo.
 sudo nix run --option experimental-features "nix-command flakes" nixpkgs#nixos-facter -- -o facter.json
 ```
 
@@ -49,24 +53,38 @@ secrets, Git uses a local identity, SSH uses keys supplied by the user, and Netw
 accepts manually configured connections. ISO hosts keep their public user credentials.
 Set `preservationEnable` only with a suitable `/persist` filesystem.
 
-Edit encrypted secrets through `sops` or `sops-easy`. A desktop needs its password hash,
-SSH identity, and host keys under the matching names in `secrets/secrets.yaml`.
-Generate password hashes with:
+Edit encrypted secrets through `sops` or `sops-easy`. List the entries that the host's modules
+read, then add the missing ones to `secrets/secrets.yaml`:
+
+```bash
+nix eval --json .#nixosConfigurations.<name>.config.sops.secrets --apply builtins.attrNames
+```
+
+Entries ending in the host name are specific to it, such as `sudo_password/<name>`,
+`ssh_keys/private/<name>`, and `host_keys/private/<name>`. Generate the password hash with:
 
 ```bash
 mkpasswd -m yescrypt
 ```
 
-Arrange the host's age identity separately. Changing `.sops.yaml` recipients requires
-explicit confirmation; never commit private identities or plaintext secrets.
+The host decrypts secrets with its own age identity. Create one outside the repository, and keep
+the file for the installation:
+
+```bash
+nix shell nixpkgs#age -c age-keygen -pq -o keys.txt
+```
+
+Its public key must become a recipient in `.sops.yaml`, followed by `sops updatekeys`. Changing
+recipients requires explicit confirmation from the maintainer; never commit private identities
+or plaintext secrets.
 
 ## Validate the configuration
 
 ```bash
 alejandra hosts/<name>.nix modules/host-<name>/
-nix flake check --no-build --all-systems
+nix flake check --no-build
 nixos-rebuild build --flake .#<name>
 ```
 
 Build validation does not activate the configuration. Review the resulting settings before
-installing or deploying. VM checks require separate builds; evaluation alone does not run them.
+installing or deploying. The [checks guide](checks.md#validate-locally) covers VM checks.
