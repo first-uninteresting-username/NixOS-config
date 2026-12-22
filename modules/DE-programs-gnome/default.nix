@@ -18,7 +18,6 @@ mkModule {
           papers
           file-roller
           kooha
-          gradia
           mission-center
           gnome-text-editor
           loupe

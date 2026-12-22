@@ -90,6 +90,7 @@ mkModule {
       home = {
         packages = with pkgs; [
           mission-center
+          packages.gradia
           packages.hexecute-gnome
         ];
 
@@ -371,7 +372,7 @@ mkModule {
           };
           "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/gradia" = {
             binding = screenshotBinding;
-            command = "${lib.getExe pkgs.gradia} --screenshot=INTERACTIVE";
+            command = "${lib.getExe packages.gradia} --screenshot=INTERACTIVE";
             name = "Screenshot";
           };
           "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/hexecute" = {
@@ -393,9 +394,29 @@ mkModule {
   };
   packages = {
     inputs,
+    pkgs,
     system,
     ...
   }: {
+    # Nixpkgs ships every Tesseract language (1 GiB), but its Gradia looks for them at a Flatpak path
+    # and finds none. Ship English only and point Gradia at it.
+    gradia = let
+      tesseract = pkgs.tesseract.override {enableLanguages = ["eng"];};
+      python3Packages = pkgs.python3Packages.overrideScope (_: previous: {
+        # Its tests need other languages.
+        pytesseract =
+          (previous.pytesseract.override {inherit tesseract;}).overridePythonAttrs
+          {doCheck = false;};
+      });
+    in
+      (pkgs.gradia.override {inherit python3Packages tesseract;}).overrideAttrs (previous: {
+        postPatch =
+          previous.postPatch
+          + ''
+            substituteInPlace meson.build \
+              --replace-fail /app/share/tessdata ${tesseract}/share/tessdata
+          '';
+      });
     hackastats = inputs.hackastats.packages.${system}.default;
     hexecute-gnome = inputs.hexecute-gnome.packages.${system}.default;
   };
