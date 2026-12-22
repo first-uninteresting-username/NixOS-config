@@ -10,8 +10,6 @@ mkModule {
       services.btrfs.autoScrub = {
         enable = true;
         interval = "monthly";
-        # Scrub covers the whole filesystem, and / is tmpfs, so one subvolume mount is enough.
-        fileSystems = ["/persist"];
       };
     };
   };
