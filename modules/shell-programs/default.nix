@@ -145,7 +145,7 @@ mkModule {
 
           bat = {
             enable = true;
-            extraPackages = with pkgs.bat-extras; [batdiff batgrep batman batwatch prettybat];
+            extraPackages = with pkgs.bat-extras; [batdiff batgrep batman batwatch];
             config = {
               style = "plain";
             };

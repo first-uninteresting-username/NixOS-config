@@ -6,7 +6,6 @@ mkModule {
   name = "ssh";
   ids = ["ssh"];
   state = {
-    nixos.directories = [{directory = "/etc/ssh";}];
     home.directories = [
       {
         directory = ".ssh";

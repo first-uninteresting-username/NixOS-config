@@ -5,16 +5,24 @@
 mkModule {
   name = "update";
   ids = ["update"];
+  docs = ''
+    Upgrades the host from `main` after boot and weekly, and adds the `rebuild` helpers.
+    Each system records the commit it was built from. Print the running one with
+    `nixos-version --configuration-revision`.
+  '';
   module = _: {
     nixos = {
       pkgs,
       lib,
       hostName,
       packages,
+      self,
       ...
     }: let
       flakeRef = "github:first-uninteresting-username/NixOS-config/main#${hostName}";
     in {
+      system.configurationRevision = self.rev or self.dirtyRev or null;
+
       programs.nh = {
         enable = true;
         clean = {

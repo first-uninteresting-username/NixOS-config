@@ -56,6 +56,9 @@
           self.nixosModules.update
         ];
 
+        # Otherwise every commit would change this test, and CI could not reuse its result.
+        system.configurationRevision = lib.mkForce null;
+
         # A delayed online target exposes missing Requires/After relationships.
         systemd.services.update-network-gate = {
           wantedBy = ["network-online.target"];

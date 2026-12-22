@@ -17,6 +17,10 @@ mkModule {
     The `chaotic` input does not follow this flake's nixpkgs, so the kernels keep the
     store paths that Chaotic-Nyx builds. Cache availability still depends on Chaotic-Nyx
     having built the locked kernel output; a missing output requires local compilation.
+
+    Only root is a trusted Nix user, because a trusted user can put unsigned packages into the
+    store and so become root without a password. Nix ignores caches that a flake or devenv asks for
+    unless this module lists them.
   '';
   state = {
     home.directories = [
@@ -65,10 +69,6 @@ mkModule {
 
           max-jobs = "auto";
           cores = 0;
-          trusted-users = [
-            "root"
-            "@wheel"
-          ];
           warn-dirty = false;
           keep-derivations = true;
         };

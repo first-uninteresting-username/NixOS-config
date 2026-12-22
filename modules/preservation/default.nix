@@ -77,6 +77,19 @@ mkModule {
       ];
 
       config = lib.mkIf preservationEnable {
+        # With the /etc overlay, a mount over a kept /etc directory hides the files that NixOS
+        # generates there. Without it, activation writes them into the mounted directory.
+        assertions = let
+          generated =
+            map (entry: "/etc/${entry.target}")
+            (lib.filter (entry: entry.enable) (builtins.attrValues config.environment.etc));
+          hiddenBy = directory: lib.filter (lib.hasPrefix "${lib.removeSuffix "/" directory}/") generated;
+        in
+          lib.optionals config.system.etc.overlay.enable (map (directory: {
+            assertion = hiddenBy directory == [];
+            message = "preservation: keeping ${directory} hides ${lib.concatStringsSep ", " (hiddenBy directory)}. Keep only the paths below it that hold state.";
+          }) (lib.filter (lib.hasPrefix "/etc/") (map pathOf (entries "nixos" "directories"))));
+
         boot.tmp = {
           useTmpfs = true;
           cleanOnBoot = true;
