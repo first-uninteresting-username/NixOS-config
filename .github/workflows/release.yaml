@@ -12,6 +12,9 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build ${{ matrix.iso }}
@@ -25,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ secrets.PAT }}
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-nix
         with:
@@ -67,19 +70,24 @@ jobs:
         shell: bash
         env:
           ISO_NAME: ${{ steps.checksum.outputs.iso_name }}
+          SSH_PRIVATE: ${{ secrets.SSH_PRIVATE }}
+          SF_USERNAME: ${{ secrets.SF_USERNAME }}
+          # Matches https://sourceforge.net/p/forge/documentation/SSH%20Key%20Fingerprints/
+          SF_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.SSH_PRIVATE }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_PRIVATE" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p 22 frs.sourceforge.net >> ~/.ssh/known_hosts
+          printf 'frs.sourceforge.net %s\n' "$SF_HOST_KEY" > ~/.ssh/known_hosts
 
           scp -v -P 22 \
             -i ~/.ssh/id_ed25519 \
             -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
             "upload_stage/${ISO_NAME}" \
             "upload_stage/${ISO_NAME}.sha256" \
-            "${{ secrets.SF_USERNAME }}@frs.sourceforge.net:/home/frs/project/nixos-config/"
+            "$SF_USERNAME@frs.sourceforge.net:/home/frs/project/nixos-config/"
 
       - name: Upload checksum artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -151,13 +159,14 @@ jobs:
         env:
           GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
           GH_REPO: "${{ github.repository }}"
+          TAG_NAME: ${{ inputs.tag_name }}
         run: |
           set -e
           EXISTING_ISSUE=$(gh issue list --search "SourceForge Cleanup" --state open --json number --jq '.[0].number')
           if [ -z "$EXISTING_ISSUE" ]; then
             gh issue create \
               --title "Manual SourceForge Cleanup Required" \
-              --body "The release **${{ github.event.inputs.tag_name }}** was uploaded. SourceForge does not have automated pruning. Please retain the current John and wall-e ISOs, and remove older ISO versions. Steps: 1) Go to https://sourceforge.net/projects/nixos-config/ 2) Click files 3) Remove old ISOs"
+              --body "The release **$TAG_NAME** was uploaded. SourceForge does not have automated pruning. Please retain the current John and wall-e ISOs, and remove older ISO versions. Steps: 1) Go to https://sourceforge.net/projects/nixos-config/ 2) Click files 3) Remove old ISOs"
           else
-            gh issue comment "$EXISTING_ISSUE" --body "Another release (${{ github.event.inputs.tag_name }}) has been pushed. Reminder to remove older John and wall-e ISOs from SourceForge."
+            gh issue comment "$EXISTING_ISSUE" --body "Another release ($TAG_NAME) has been pushed. Reminder to remove older John and wall-e ISOs from SourceForge."
           fi

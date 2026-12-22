@@ -4,7 +4,7 @@
 
 name: Update Packages
 
-# Started every 54 hours by update-scheduler.yaml, alternating with flake-update.yaml.
+# Started about every 54 hours by update-scheduler.yaml, alternating with flake-update.yaml.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +12,9 @@ on:
         description: JSON array of package names (empty array updates all packages)
         type: string
         default: "[]"
+
+permissions:
+  contents: read
 
 jobs:
   update:
@@ -22,7 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ secrets.PAT }}
+          # Update scripts run upstream code, so the PAT stays out of .git/config.
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-nix
         with:
