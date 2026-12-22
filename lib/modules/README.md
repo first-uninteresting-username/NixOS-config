@@ -188,8 +188,9 @@ Read companion Markdown explicitly with `builtins.readFile` when plain strings a
 names. Pass the repository root as `root`. Each target records its declaring `module`,
 repository-relative `source` and `directory`.
 Discovery supplies the source locations automatically. Metadata fails for exported targets
-without source locations or outside the supplied root, and rejects export collisions and
-invalid derivations just as the normal exports do.
+without source locations or outside the supplied root, and rejects export collisions. It does
+not evaluate the exported derivations, so listing CI targets stays fast; the normal exports
+reject invalid derivations when `nix flake check` evaluates them.
 
 Checks export derivations directly, just like packages. There is no cross-module watched-file
 API. Per-system conditions apply equally to exports and metadata, so omitted
