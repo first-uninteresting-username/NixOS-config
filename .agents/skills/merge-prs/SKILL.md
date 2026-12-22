@@ -1,12 +1,13 @@
 ---
 name: merge-prs
-description: Merge open pull requests in this repository one at a time, rebasing each onto main and waiting for the required CI check before merging with a merge commit. Use only when the user explicitly asks to merge PRs, land the PR queue, or merge specific PR numbers.
+description: Merge open pull requests in this repository. Combines several PRs into one branch so the required CI check runs once, then merges with a merge commit. Use only when the user explicitly asks to merge PRs, land the PR queue, or merge specific PR numbers.
 disable-model-invocation: true
 ---
 
 # Merge pull requests
 
-Land open pull requests into `main` serially. Invoking this skill authorizes merging the
+Land open pull requests into `main` with one CI run: combine two or more PRs into a single
+branch, and merge a lone PR directly. Invoking this skill authorizes merging the
 selected PRs; it does not authorize bypassing the ruleset, editing PR code, or resolving
 conflicts.
 
@@ -18,8 +19,9 @@ the user names (numbers, branch names, labels, or a description).
 - The `main-protection` ruleset allows only the **merge** method, and requires the
   `all-systems-passed` check (GitHub Actions). It accepts a check that ran on an older base, so
   GitHub does not catch PRs that pass alone and break together. This skill does: it merges a PR
-  only after CI passed on top of current `main`. Every merge therefore makes the other PRs stale.
-- Update branches by **rebasing** onto `main`, never by merging `main` into them. Merge with a
+  only after CI passed on top of current `main`. Merging PRs one by one therefore costs one CI
+  run each, which is why several PRs go through a combined branch.
+- Update a PR branch by **rebasing** onto `main`, never by merging `main` into it. Merge with a
   normal merge commit. Never squash, never use `--rebase`, `--admin`, or `--auto`.
 - `all-systems-passed` comes from the `Flake build` workflow and takes 5–20 minutes (longer
   for full runs). A new push cancels the previous run for that PR.
@@ -45,12 +47,30 @@ Exclude, and report why:
 Order the queue by PR number, oldest first, with stacked PRs after their base. Show the
 queue and the exclusions to the user, then proceed without waiting for confirmation.
 
-## 2. Process one PR at a time
+## 2. Combine two or more PRs
 
-Rebase only the PR at the head of the queue. Rebasing others early wastes CI because each
-merge makes them stale again.
+Skip this section when the queue holds one PR.
 
-For each PR `N`:
+1. Create a worktree with a new branch from `origin/main`, such as `chore(flake)/combine-prs`.
+2. Merge each PR head in queue order. Do not rebase, squash, or cherry-pick: the original commits
+   must reach `main` unchanged, because GitHub then marks each original PR as merged.
+
+   ```bash
+   git merge --no-ff -m "chore(flake): merge #N into the combined branch" origin/<head-branch>
+   ```
+
+   On a conflict, run `git merge --abort`, leave that PR out, and record the conflict.
+3. Run the validation that `AGENTS.md` requires on the combined tree. If it fails, find the PR
+   that causes it, rebuild the branch without it, and record the reason.
+4. Push the branch and open a PR to `main` that lists the PRs it contains.
+5. Land that PR with section 3. If its CI fails because of one PR, leave that PR out and repeat.
+6. Confirm that each original PR shows as merged. If someone pushed to one meanwhile, its new
+   commits are not in `main`; report it and leave it open. Delete head branches that remain
+   only for PRs that show as merged.
+
+## 3. Land a PR
+
+For the combined PR, or the only PR in the queue, `N`:
 
 1. **Refresh.** `gh pr view N --json state,headRefOid,baseRefName,mergeable,mergeStateStatus`.
    Skip it if it is no longer open.
@@ -98,12 +118,12 @@ For each PR `N`:
 5. **On failure**, read the failure: `gh run view <run-id> --log-failed | tail -n 80`.
    - Infrastructure errors (runner loss, network timeouts, cache or download failures): rerun
      once with `gh run rerun <run-id> --failed`, then wait again.
-   - Otherwise skip the PR, summarize the failing job and error, and continue with the next.
-     Do not push fixes unless the user asks.
+   - Otherwise stop, and summarize the failing job and error. Do not push fixes unless the user
+     asks.
 
-Continue until the queue is empty. Work through skipped PRs only if the user asks.
+Work through skipped PRs only if the user asks.
 
-## 3. Report
+## 4. Report
 
 List merged PRs with merge commit SHAs, and skipped PRs with the reason and a link. Note
 that rebased branches were force-pushed, so local checkouts of them have diverged; update

@@ -30,7 +30,8 @@ For one module's behavior, read its `docs` field and comments in `modules/<name>
 5. Validate (see [Validation](#validation)), push the branch, and open or update a pull request
    against `main`.
 6. Leave merging to the maintainer. Do not merge PRs or enable auto-merge unless explicitly
-   asked; the `merge-prs` skill is the sanctioned way to do so when requested.
+   asked; the `merge-prs` skill is the sanctioned way to do so when requested. It combines
+   several PRs into one branch, so CI runs once instead of once per PR.
 
 Never commit or push to `main`. If authentication, network access, or permissions block a push
 or PR, keep the work on its branch and report the blocker.
