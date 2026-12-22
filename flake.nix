@@ -116,6 +116,12 @@
       url = "github:first-uninteresting-username/r-sent";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    hex = {
+      url = "github:anomalyco/hex";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs = inputs: let
