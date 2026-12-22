@@ -1,6 +1,8 @@
 # Contributing
 
-This is a private repo. If you want to use elements to it, refer to [usage docs](usage.md). If you want to use just it, fork it.
+This is a personal repo. If you want to use elements of it, refer to the [usage docs](docs/usage.md#use-this-flake-elsewhere). If you want to use all of it, fork it.
+
+Agents follow [AGENTS.md](AGENTS.md).
 
 I can provide assistance with your fork, but I reserve the right to not do that without reason.
 
@@ -32,13 +34,13 @@ alejandra .
 Before submitting a PR, eval the flake with:
 
 ```bash
-# Omiting "--no-build" will result in building VM checks
+# Omitting "--no-build" also builds every package and VM check
 nix flake check --no-build
 ```
 
 ## Commit conventions
 
-I use relaxed version of [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/).
+I use a relaxed version of [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 As long as your commit uses the format of `category: what you did` it is fine.
 
@@ -54,4 +56,4 @@ Add checks for features you add.
 
 ## Getting help/reporting issues/asking questions
 
-Use [github issues](https://github.com/first-uninteresting-username/NixOS-config)
+Use [GitHub issues](https://github.com/first-uninteresting-username/NixOS-config/issues)
