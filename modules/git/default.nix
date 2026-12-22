@@ -59,6 +59,12 @@ mkModule {
       programs = {
         git = {
           enable = true;
+          signing = {
+            format = "ssh";
+            key = "~/.ssh/id_ed25519.pub";
+            # Without secrets the host has no managed key to sign with.
+            signByDefault = secretsEnable;
+          };
           settings = {
             user = {
               name =
