@@ -92,6 +92,11 @@ mkModule {
             ForwardX11Trusted = "no";
             PasswordAuthentication = "yes";
             VisualHostKey = "yes";
+
+            # Later connections to a host reuse the first one, which stays open for 10 minutes.
+            ControlMaster = "auto";
+            ControlPath = "~/.ssh/control-%C";
+            ControlPersist = "10m";
           };
         };
       };
