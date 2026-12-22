@@ -5,7 +5,7 @@
   name = "victim";
   role = "nixos";
   system = "x86_64-linux";
-  ids = ["chrony" "encrypted-dns" "GNOME" "IDE" "agents" "reverse-engineering" "audio" "bootloader" "bootvine" "browser" "btrfs-scrub" "deepai-code" "desktop-password" "disk-encryption" "fwupd" "gaming" "git" "home-manager" "hex" "hocket" "host-victim" "hostname" "ide-proper" "input" "interpreter-free-boot" "languages" "llama-cpp" "locale" "lookout" "moonlight" "networking-desktop" "nix" "ntfy" "power" "preservation" "printing" "programs-desktop" "orchard-cli" "forgejo-cli" "remmina" "router" "scrobbler" "secrets" "shell" "fish" "hack" "r-sent" "slick" "smart" "solaar" "ssh" "stremio" "stylix" "sudo" "syncthing" "tailnet" "terminal-emulator" "tty" "update" "user" "virtualization-desktop" "wayland" "windows-vm" "xdg"];
+  ids = ["chrony" "encrypted-dns" "GNOME" "IDE" "agents" "reverse-engineering" "audio" "bootloader" "bootvine" "browser" "btrfs-scrub" "desktop-password" "disk-encryption" "fwupd" "gaming" "git" "home-manager" "hex" "hocket" "host-victim" "hostname" "ide-proper" "input" "interpreter-free-boot" "languages" "llama-cpp" "locale" "lookout" "moonlight" "networking-desktop" "nix" "ntfy" "power" "preservation" "printing" "programs-desktop" "orchard-cli" "forgejo-cli" "remmina" "router" "scrobbler" "secrets" "shell" "fish" "hack" "r-sent" "slick" "smart" "solaar" "ssh" "stremio" "stylix" "sudo" "syncthing" "tailnet" "terminal-emulator" "tty" "update" "user" "virtualization-desktop" "wayland" "windows-vm" "xdg"];
   args = {
     userName = "nixi";
     userEnable = true;
