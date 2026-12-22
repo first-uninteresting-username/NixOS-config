@@ -6,7 +6,7 @@ mkModule {
   name = "locale";
   ids = ["locale"];
   module = _: {
-    nixos = _: {
+    nixos = {lib, ...}: {
       # Waiting for en_EU locale
       i18n.defaultLocale = "en_US.UTF-8";
 
@@ -25,7 +25,8 @@ mkModule {
         LC_COLLATE = "en_US.UTF-8";
       };
 
-      time.timeZone = "Europe/Warsaw";
+      # The automatic-timezone module replaces this on hosts that travel.
+      time.timeZone = lib.mkDefault "Europe/Warsaw";
     };
   };
 }
