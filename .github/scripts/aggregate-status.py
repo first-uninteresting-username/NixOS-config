@@ -7,13 +7,13 @@
 import argparse
 
 
-def failures(jobs, selected_tests, weekly, selected_packages=True):
+def failures(jobs, selected_tests, weekly, selected_packages=True, selected_hosts=False):
     # A skipped tier is valid only when the selection plan explicitly omitted it.
     expected = {
         "basic": "success", "discover": "success",
         "packages": "success" if selected_packages or weekly else "skipped",
         "tests": "success" if selected_tests or weekly else "skipped",
-        "hosts": "success" if weekly else "skipped",
+        "hosts": "success" if selected_hosts or weekly else "skipped",
         "isos": "success" if weekly else "skipped",
     }
     return [f"{name}: expected {wanted}, received {jobs.get(name, 'missing')}"
@@ -25,6 +25,7 @@ def main():
     parser.add_argument("--job", action="append", default=[])
     parser.add_argument("--selected-packages", choices=["true", "false"], required=True)
     parser.add_argument("--selected-tests", choices=["true", "false"], required=True)
+    parser.add_argument("--selected-hosts", choices=["true", "false"], required=True)
     parser.add_argument("--weekly", choices=["true", "false"], default="false")
     args = parser.parse_args()
     jobs = {}
@@ -34,7 +35,7 @@ def main():
             parser.error(f"duplicate job: {name}")
         jobs[name] = result
     problems = failures(jobs, args.selected_tests == "true", args.weekly == "true",
-                        args.selected_packages == "true")
+                        args.selected_packages == "true", args.selected_hosts == "true")
     if problems:
         for problem in problems:
             print(f"::error::{problem}")

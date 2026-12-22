@@ -28,6 +28,7 @@ production secrets or execute VM tests.
 | Basic validation | Every PR, pushes to main, and full runs | Reuse **Flake check** to build the `lint` check, run the module-library diagnostics and branch-policy tests, and evaluate `nix flake check --no-build --all-systems`. |
 | Non-ISO packages | Affected module directories in a PR; all on full runs | Build selected exported packages on their supported systems. Shared infrastructure changes select all non-ISO packages. |
 | Behavioral tests | Affected files in a PR; complete suite on full runs | Build selected runtime and module-library checks. Any `flake.lock` change selects the complete non-ISO suite. |
+| Installed hosts | `flake.lock` changes in a PR; full runs | Build armin, victim, and nisha. Hosts upgrade from main and lock updates merge automatically, so the builds gate the merge. |
 | ISO images and smoke tests | **ISO build** on demand | Build john, wall-e, or both at a selected ref and boot the actual exported images. |
 | Weekly master check | Thursday at 08:00 UTC on main | Basic validation, all non-ISO packages, the complete test suite, all five hosts, both ISO images, and both ISO smoke tests. |
 
@@ -93,8 +94,9 @@ an empty package or check selection.
 
 Keep **all-systems-passed** as the stable required branch-protection status. It requires
 basic validation and discovery to succeed. Selected package and test tiers must succeed;
-only an explicitly empty selection may produce a skipped package or test job. Host and ISO jobs
-must be skipped on ordinary PRs and succeed on full runs. Missing, failed, cancelled,
+only an explicitly empty selection may produce a skipped package or test job. Host jobs must
+succeed on full runs and when `flake.lock` changes, and ISO jobs on full runs; both must be
+skipped otherwise. Missing, failed, cancelled,
 pending, or unexpectedly skipped required tiers fail the aggregate.
 
 Superseded PR runs are cancelled. Build and validation failures upload logs for 14 days;
@@ -197,7 +199,7 @@ Deleted branch names appear in the workflow summary.
 
 **Update flake.lock** enables GitHub auto-merge, with a merge commit, on the PR it opens.
 The PR changes only `flake.lock`, and the `main` ruleset requires `all-systems-passed`,
-so GitHub merges it once **Flake build** succeeds. The workflow uses the `PAT` secret, so
+so GitHub merges it once **Flake build**, including the armin, victim, and nisha builds, succeeds. The workflow uses the `PAT` secret, so
 the PR runs CI and the merge commit triggers push workflows. [Package updates](package-updates.md)
 and every other PR still require a manual merge. Renovate merges its own container image
 updates according to `renovate.json`.
