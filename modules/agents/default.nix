@@ -24,6 +24,8 @@ mkModule {
     `OPENCODE_CONFIG_CONTENT`, so the session runs with `--standalone` and cannot be combined
     with `--server`. fx skips each optional server unless the wrapper sets its
     `FX_MCP_ENABLE_<NAME>` variable, which the server's entry in `~/.fx/mcp.json` references.
+    CLIs that modules declare in `programs.agentClis` reach all three agents as skills; see
+    the `agent-clis` module.
     In `~/Agents` and its subdirectories, the agents run tools without permission prompts:
     Claude Code starts in bypass permissions mode unless another permission mode is passed,
     OpenCode interactive and `run` sessions auto-approve permissions that are not explicitly
@@ -44,7 +46,9 @@ mkModule {
     refuses to edit it; declare servers in `programs.mcp.servers` instead. fx gets secret
     headers from `{file:}` references through environment variables that its wrapper reads
     from those files: a bearer `Authorization` header through `bearer_token_env`, and other
-    headers through `''${VAR}` expansion. fx has no `headersHelper`. ACP sessions read
+    headers through `''${VAR}` expansion. fx has no `headersHelper`. fx rejects servers that
+    only speak MCP 2024-11-05, so it reaches those, currently `memory`, through a local
+    `mcp-proxy` that reads the bearer token itself. ACP sessions read
     `mcp.json` without expansion, so they neither get these secrets nor skip optional servers.
     Activation merges managed keys into the mutable `~/.fx/settings.json`: automatic upgrades
     off, `/nix/store` as a skill symlink authority so Home Manager skills load, and the skill

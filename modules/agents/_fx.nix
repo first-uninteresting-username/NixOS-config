@@ -56,6 +56,22 @@
     && entry.secret.prefix == "Bearer "
     && entry.secret.suffix == "";
 
+  # Servers that answer every handshake with MCP 2024-11-05, which fx rejects: it needs
+  # 2025-03-26 or newer. fx reaches them through a local mcp-proxy, which speaks both.
+  # mcp-memory-service hardcodes the old version in its HTTP mode as of 13.6.0.
+  oldProtocolServers = ["memory"];
+
+  # mcp-proxy sends API_ACCESS_TOKEN as the bearer token, so the token stays out of its arguments.
+  protocolBridge = name: url: bearer:
+    pkgs.writeShellScript "fx-mcp-${name}" ''
+      ${lib.optionalString (bearer != null) ''
+        API_ACCESS_TOKEN=$(cat ${lib.escapeShellArg bearer.secret.path}) || exit 1
+        export API_ACCESS_TOKEN
+      ''}
+      exec ${lib.getExe pkgs.mcp-proxy} --transport streamablehttp --log-level ERROR \
+        ${lib.escapeShellArg url}
+    '';
+
   fxServer = name: server: let
     s = lib.hm.mcp.transformMcpServer {
       inherit server;
@@ -85,6 +101,10 @@
         headers = headers // lib.optionalAttrs (isOptional server) {"X-Fx-Optional-Server" = gate;};
       }
       // lib.optionalAttrs (bearer != null) {bearer_token_env = bearer.secret.var;};
+    bridged = {
+      type = "stdio";
+      command = ["${protocolBridge name s.url bearer}"];
+    };
     local =
       {
         type = "stdio";
@@ -94,7 +114,9 @@
       // lib.optionalAttrs (s ? cwd) {inherit (s) cwd;};
   in
     lib.filterAttrs (_: value: value != {}) (
-      if s ? url
+      if s ? url && lib.elem name oldProtocolServers
+      then bridged
+      else if s ? url
       then remote
       else local
     );
@@ -149,8 +171,8 @@
 
   managedSettings = {
     auto_upgrade = false;
-    # Home Manager links skills into ~/.claude/skills and ~/.config/opencode/skills from the
-    # Nix store, and fx only follows skill links into authorized directories.
+    # The agent-clis module links skills into ~/.agents/skills from the Nix store, and fx only
+    # follows skill links into authorized directories.
     skill_symlink_authorities = ["/nix/store"];
     permission = {
       skill = lib.genAttrs claudeOnlySkills (_: "deny");

@@ -9,11 +9,15 @@ mkModule {
     Installs Gram, a Zed fork without AI features, which renders with the GPU. Hosts without a
     GPU select `ide-lite` instead. It requires the `IDE` host ID.
 
-    Gram uses its built-in Nix support with `nil` and Alejandra formatting, Marksman and
-    Prettier for Markdown, basedpyright and Ruff for Python, and the Hackatime extension for
+    Gram uses its built-in Nix support with `nil` and Alejandra formatting, Marksman for
+    Markdown, basedpyright and Ruff for Python, and the Hackatime extension for
     coding time. The Dockerfile extension covers Dockerfiles and Docker Compose files with
     `dockerfile-language-server` and Docker's `docker-language-server`. Hackatime runs `hackatime-ls`, its fork of the WakaTime language server,
     packaged here, with `wakatime-cli` from the `wakatime` module. A wrap guide marks column 80.
+
+    Files are formatted on save. Gram's bundled Prettier integration installs Prettier from npm,
+    which Gram refuses, so CSS, SCSS, GraphQL, HTML, JavaScript, TypeScript, TSX, Vue, JSON,
+    JSONC, Markdown, and YAML run Prettier from Nix as an external formatter instead.
 
     Gram never downloads language servers. Global ones come from Nix; project-specific ones
     (such as rust-analyzer) come from the project's devenv, which Gram loads through direnv and
@@ -128,6 +132,9 @@ mkModule {
           marksman
           basedpyright
           ruff
+          # Gram never installs Node packages, so its bundled Prettier integration cannot
+          # start; the languages below run this one as an external formatter instead.
+          prettier
           wakatime-cli
           packages.hackatime-ls
           # The Dockerfile extension runs these from PATH instead of downloading them.
@@ -191,23 +198,38 @@ mkModule {
           };
           outline_panel.dock = "left";
 
-          prettier.allowed = true;
-
           lsp.nil.initialization_options.formatting.command = ["alejandra"];
 
-          languages = {
-            Markdown = {
+          languages =
+            lib.genAttrs [
+              "CSS"
+              "GraphQL"
+              "HTML"
+              "JavaScript"
+              "JSON"
+              "JSONC"
+              "Markdown"
+              "SCSS"
+              "TSX"
+              "TypeScript"
+              "Vue.js"
+              "YAML"
+            ] (_: {
               format_on_save = "on";
-              formatter = "prettier";
-            };
-            Nix = {
-              language_servers = ["nil" "!nixd" "..."];
               formatter.external = {
-                command = "alejandra";
-                arguments = ["--quiet" "--"];
+                command = "prettier";
+                arguments = ["--stdin-filepath" "{buffer_path}"];
+              };
+            })
+            // {
+              Nix = {
+                language_servers = ["nil" "!nixd" "..."];
+                formatter.external = {
+                  command = "alejandra";
+                  arguments = ["--quiet" "--"];
+                };
               };
             };
-          };
         };
       };
 
