@@ -442,10 +442,10 @@ in rec {
         else fail "${label}: source must be inside the repository root";
       targets = kind: let
         entries = outputEntries kind system pkgs;
-        exports = unique kind entries;
-        validExports = builtins.all (value: builtins.seq value true) (builtins.attrValues exports);
       in
-        builtins.seq validExports (builtins.listToAttrs (map (entry: {
+        # Forcing the outputs here would evaluate every test and package. `unique` rejects
+        # duplicate names from the names alone, and `nix flake check` evaluates the outputs.
+        builtins.seq (unique kind entries) (builtins.listToAttrs (map (entry: {
             inherit (entry) name;
             value =
               if !(entry.declaration ? source && entry.declaration ? directory)
