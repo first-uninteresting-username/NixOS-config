@@ -20,16 +20,19 @@ For one module's behavior, read its `docs` field and comments in `modules/<name>
 
 ## Workflow
 
-1. Inspect the working tree and current branch before editing. Preserve unrelated changes.
+1. Pull `main` before reading or editing anything; never assume the local checkout is up to
+   date. On a clean `main`, run `git pull --ff-only origin main`. Otherwise, run
+   `git fetch origin main` and work from `origin/main`. Reread this file if the pull changed it.
+2. Inspect the working tree and current branch before editing. Preserve unrelated changes.
    Other sessions may share this checkout; when they do, work in a separate `git worktree`.
-2. Start each task on a new branch from the latest `origin/main`, or reuse the task's existing
+3. Start each task on a new branch from the latest `origin/main`, or reuse the task's existing
    branch when continuing its PR. Never include commits from another task's branch.
-3. Read the affected files and a nearby example before editing. Keep changes scoped to the task.
-4. Commit often: make a small, focused commit after each coherent step instead of one large
+4. Read the affected files and a nearby example before editing. Keep changes scoped to the task.
+5. Commit often: make a small, focused commit after each coherent step instead of one large
    commit at the end. Commit only task-related files.
-5. Validate (see [Validation](#validation)), push the branch, and open or update a pull request
+6. Validate (see [Validation](#validation)), push the branch, and open or update a pull request
    against `main`.
-6. Leave merging to the maintainer. Do not merge PRs or enable auto-merge unless explicitly
+7. Leave merging to the maintainer. Do not merge PRs or enable auto-merge unless explicitly
    asked; the `merge-prs` skill is the sanctioned way to do so when requested. It combines
    several PRs into one branch, so CI runs once instead of once per PR.
 
