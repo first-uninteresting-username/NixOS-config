@@ -16,6 +16,7 @@ mkModule {
   module = _: {
     home = {
       inputs,
+      lib,
       packages,
       ...
     }: {
@@ -35,6 +36,25 @@ mkModule {
           "capture.hotkey" = "f9";
         };
       };
+
+      # Approve the shortcuts above, so GNOME does not ask. GNOME skips its dialog when every ID
+      # Hex requests is saved here. Hex puts the key in each ID, so change both together. GNOME
+      # adds Hex to its shared `applications` list itself; declaring that would drop other apps.
+      dconf.settings."org/gnome/settings-daemon/global-shortcuts/anomaly.hex".shortcuts = let
+        inherit (lib.hm.gvariant) mkDictionaryEntry mkTuple mkVariant;
+        approve = id: trigger: description:
+          mkTuple [
+            id
+            [
+              (mkDictionaryEntry ["shortcuts" (mkVariant [trigger])])
+              (mkDictionaryEntry ["description" (mkVariant description)])
+            ]
+          ];
+      in [
+        (approve "dictation-CTRL-ALT-space" "<Control><Alt>space" "Dictation")
+        (approve "paste-last-CTRL-ALT-v" "<Control><Alt>v" "Paste last dictation")
+        (approve "capture-F9" "F9" "Annotate")
+      ];
     };
   };
   packages = {
@@ -48,13 +68,12 @@ mkModule {
     press F9 to record the screen with Annotate. The package comes from the `hex` flake input
     and updates with `flake.lock`.
 
-    The module declares the shortcuts, speech model, and language, and downloads the model at
-    login when it is missing. Activation overwrites these if you change them in the app; other
-    settings keep the values chosen there. `hex settings list` and `hex model list` show the
-    names to declare.
+    The module declares the shortcuts, GNOME's approval of them, the speech model, and its
+    language, and downloads the model at login when it is missing. Activation overwrites these if
+    you change them in the app; other settings keep the values chosen there. `hex settings list`
+    and `hex model list` show the names to declare.
   '';
   imperativeSteps = ''
-    1. Approve the global shortcuts when GNOME asks.
-    2. Allow remote control at the first paste, which Hex uses to insert text.
+    Allow remote control when GNOME asks at the first paste. Hex uses it to insert text.
   '';
 }
