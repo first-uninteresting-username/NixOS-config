@@ -56,6 +56,22 @@ Each module has its own directory. Place companion Nix sources in underscore-pre
 files or directories so discovery excludes them. Modules do not import other registry
 modules or consume another module's package exports.
 
+## Declare tools for agents
+
+Coding agents learn about tools from two shared Home Manager options. Declare MCP servers in
+`programs.mcp.servers` and command-line tools in `programs.agentClis`:
+
+```nix
+programs.agentClis.example = {
+  package = pkgs.example;
+  description = "What the CLI does and when an agent should use it.";
+  instructions = "Markdown with defaults, examples, and pitfalls.";
+};
+```
+
+Every agent session lists the command with its description; agents load the instructions when
+they use the CLI. The `agent-clis` module documents the fields.
+
 ## Declare state
 
 Declare the paths a module needs across reboots in its `state` field, not in

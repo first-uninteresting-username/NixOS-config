@@ -72,59 +72,54 @@ mkModule {
           })
           ntfyTopics;
       };
-
-      skill = ''
-        ---
-        name: ntfy
-        description: Send a push notification to the user's phone and desktops through their
-          self-hosted ntfy server. Use when the user asks to be notified, pinged, or alerted,
-          for example when a long-running task, build, deploy, or agent session finishes or
-          needs their input.
-        ---
-
-        # ntfy notifications
-
-        The user runs ntfy at ${ntfyUrl}. Anonymous access is denied; the `ntfy` command
-        reads the access token from `${ntfyTokenPath}` and uses that server by default.
-
-        ## Topics
-
-        - `${ntfyAgentTopic}`: messages from agents. Publish here unless the user names
-          another topic.
-        - `vikunja`: Vikunja task reminders. Do not publish here.
-        - `general`: general reminders, such as scheduled event reminders from Orchard
-          jobs. Publish here only when the user asks for it.
-
-        The user's desktops and phone subscribe to these topics.
-
-        ## Publish
-
-        ```bash
-        ntfy publish --title "Build finished" --tags white_check_mark \
-          ${ntfyAgentTopic} "nixos-rebuild for victim succeeded"
-        ```
-
-        Useful flags: `--priority 1-5` (4 or 5 for failures that need attention),
-        `--tags` (comma-separated emoji short codes such as `warning`, `x`, `tada`),
-        `--click <url>` (opens on tap), `--markdown`, and `--delay 30m` for a later delivery.
-
-        Without the `ntfy` command, use curl with the token file:
-
-        ```bash
-        curl -sf -H "Authorization: Bearer $(cat ${ntfyTokenPath})" \
-          -H "Title: Build finished" -d "nixos-rebuild succeeded" \
-          ${ntfyUrl}/${ntfyAgentTopic}
-        ```
-
-        Keep messages short: one line saying what happened and whether action is needed.
-        Never include secrets, tokens, or private file contents in a notification.
-      '';
     in {
-      home.packages = [ntfy];
       xdg.configFile."ntfy/client.yml".source = clientConfig;
 
-      programs.claude-code.skills.ntfy = skill;
-      programs.opencode.skills.ntfy = skill;
+      programs.agentClis.ntfy = {
+        package = ntfy;
+        description = ''
+          Send a push notification to the user's phone and desktops through their self-hosted
+          ntfy server. Use when the user asks to be notified, pinged, or alerted, for example
+          when a long-running task, build, deploy, or agent session finishes or needs their
+          input.
+        '';
+        instructions = ''
+          The user runs ntfy at ${ntfyUrl}. Anonymous access is denied; the `ntfy` command
+          reads the access token from `${ntfyTokenPath}` and uses that server by default.
+
+          ## Topics
+
+          - `${ntfyAgentTopic}`: messages from agents. Publish here unless the user names
+            another topic.
+          - `vikunja`: Vikunja task reminders. Do not publish here.
+          - `general`: general reminders, such as scheduled event reminders from Orchard
+            jobs. Publish here only when the user asks for it.
+
+          The user's desktops and phone subscribe to these topics.
+
+          ## Publish
+
+          ```bash
+          ntfy publish --title "Build finished" --tags white_check_mark \
+            ${ntfyAgentTopic} "nixos-rebuild for victim succeeded"
+          ```
+
+          Useful flags: `--priority 1-5` (4 or 5 for failures that need attention),
+          `--tags` (comma-separated emoji short codes such as `warning`, `x`, `tada`),
+          `--click <url>` (opens on tap), `--markdown`, and `--delay 30m` for a later delivery.
+
+          Without the `ntfy` command, use curl with the token file:
+
+          ```bash
+          curl -sf -H "Authorization: Bearer $(cat ${ntfyTokenPath})" \
+            -H "Title: Build finished" -d "nixos-rebuild succeeded" \
+            ${ntfyUrl}/${ntfyAgentTopic}
+          ```
+
+          Keep messages short: one line saying what happened and whether action is needed.
+          Never include secrets, tokens, or private file contents in a notification.
+        '';
+      };
 
       # The server denies anonymous access, so subscribing needs the sops token.
       systemd.user.services.ntfy-subscribe = lib.mkIf secretsEnable {
@@ -144,8 +139,8 @@ mkModule {
   };
   docs = ''
     The `ntfy` host ID enables this module. It installs the ntfy CLI, points it at the
-    self-hosted server at `ntfyUrl`, and adds an `ntfy` skill for Claude Code and OpenCode that
-    publishes agent notifications to `ntfyAgentTopic`.
+    self-hosted server at `ntfyUrl`, and declares it in `programs.agentClis`, so coding agents
+    publish notifications to `ntfyAgentTopic`.
 
     With secrets enabled, sops-nix decrypts `NTFY_TOKEN` to `ntfyTokenPath`, and the wrapped
     `ntfy` command reads it unless `NTFY_TOKEN` is already set. A user service,

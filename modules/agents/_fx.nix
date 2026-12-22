@@ -149,8 +149,8 @@
 
   managedSettings = {
     auto_upgrade = false;
-    # Home Manager links skills into ~/.claude/skills and ~/.config/opencode/skills from the
-    # Nix store, and fx only follows skill links into authorized directories.
+    # The agent-clis module links skills into ~/.agents/skills from the Nix store, and fx only
+    # follows skill links into authorized directories.
     skill_symlink_authorities = ["/nix/store"];
     permission = {
       skill = lib.genAttrs claudeOnlySkills (_: "deny");
