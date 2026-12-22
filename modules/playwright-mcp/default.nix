@@ -11,8 +11,13 @@ mkModule {
     ...
   }: {
     # The Nixpkgs server run with Bun instead of Node.js, with the same environment as the
-    # Nixpkgs wrapper.
-    default =
+    # Nixpkgs wrapper, except that only Chromium is installed.
+    default = let
+      browsers = pkgs.playwright-driver.selectBrowsers {
+        withFirefox = false;
+        withWebkit = false;
+      };
+    in
       pkgs.runCommand "playwright-mcp-bun-${pkgs.playwright-mcp.version}" {
         nativeBuildInputs = [pkgs.makeWrapper];
         meta = {
@@ -20,9 +25,12 @@ mkModule {
           mainProgram = "playwright-mcp";
         };
       } ''
+        # The wrappers in the Nixpkgs packages reference every browser, so copy only the libraries.
+        mkdir $out
+        cp -rL ${pkgs.playwright-mcp}/lib $out
         makeWrapper ${lib.getExe pkgs.bun} $out/bin/playwright-mcp \
-          --add-flags ${pkgs.playwright-mcp}/lib/node_modules/@playwright/mcp/cli.js \
-          --set PLAYWRIGHT_BROWSERS_PATH ${pkgs.playwright-driver.browsers} \
+          --add-flags $out/lib/node_modules/@playwright/mcp/cli.js \
+          --set PLAYWRIGHT_BROWSERS_PATH ${browsers} \
           --set-default PLAYWRIGHT_MCP_BROWSER chromium \
           --run 'if [ -z "''${PLAYWRIGHT_MCP_USER_DATA_DIR-}" ]; then export PLAYWRIGHT_MCP_ISOLATED=1; fi'
       '';
@@ -48,7 +56,8 @@ mkModule {
     The `agents` host ID enables this module. It adds the Playwright MCP server from Nixpkgs to
     the shared `programs.mcp.servers`, so Claude Code, OpenCode, and fx can drive a browser.
     The server runs with Bun instead of Node.js.
-    The Nixpkgs package bundles Playwright's Chromium and keeps the browser profile in memory.
+    It installs only Playwright's Chromium, so `--browser` cannot select Firefox or WebKit, and
+    keeps the browser profile in memory.
     The browser window is visible by default. Pass server flags, such as `--headless`, through
     `playwrightMcpArgs`.
   '';

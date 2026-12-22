@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 first-uninteresting-username
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Boot a tmpfs root through nixos-init and verify users, /etc, live switching, and id allocations
-# across reboots.
+# Boot a tmpfs root through nixos-init and verify users, /etc, live switching, id allocations, and
+# state kept below /etc across reboots.
 {
   self,
   pkgs,
@@ -15,6 +15,8 @@ pkgs.testers.runNixOSTest {
     userEnable = true;
     userPassword = "public-test-password";
     preservationEnable = true;
+    secretsEnable = false;
+    hostName = "machine";
   };
 
   nodes.machine = {
@@ -23,6 +25,9 @@ pkgs.testers.runNixOSTest {
       self.nixosModules.home-manager
       self.nixosModules.preservation
       self.nixosModules.interpreter-free-boot
+      # Both generate files in /etc directories that also hold state.
+      self.nixosModules.networking-desktop
+      self.nixosModules.ssh
     ];
 
     # A system user without a fixed id exercises userborn's id allocation.
@@ -102,8 +107,16 @@ pkgs.testers.runNixOSTest {
         assert machine.succeed("cat /etc/checks-switch").strip() == "switched"
         machine.succeed("getent passwd testuser")
 
+    connection = "/etc/NetworkManager/system-connections/checks"
+    machine.succeed(f"install -m 600 /dev/null {connection}")
+
     machine.reboot()
     machine.wait_for_unit("multi-user.target")
+
+    with subtest("State below /etc survives without hiding generated files"):
+        machine.succeed(f"test -e {connection}")
+        machine.succeed("grep -q '^plugins=keyfile' /etc/NetworkManager/NetworkManager.conf")
+        machine.succeed("test -s /etc/ssh/ssh_config")
 
     with subtest("Id allocations survive a fresh root"):
         assert ids() == dynamic

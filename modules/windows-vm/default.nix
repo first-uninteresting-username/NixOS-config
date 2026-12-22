@@ -48,6 +48,11 @@ mkModule {
         name = "windows-vm-install";
         runtimeInputs = [libvirt pkgs.coreutils];
         text = ''
+          # Libvirt asks other users for a password on every connection.
+          if [ "$(id -u)" -ne 0 ]; then
+            echo "Run it as root: run0 windows-vm-install" >&2
+            exit 1
+          fi
           if [ ! -r ${vm.installIsoPath} ]; then
             echo "Place the Windows 11 ISO at ${vm.installIsoPath} first." >&2
             exit 1
@@ -74,7 +79,6 @@ mkModule {
         spiceUSBRedirection.enable = true;
       };
       programs.virt-manager.enable = true;
-      users.users.${userName}.extraGroups = ["libvirtd"];
       environment.systemPackages = [install];
 
       # An interrupted first run leaves an empty key that blocks libvirtd from starting.
@@ -165,9 +169,10 @@ mkModule {
     without prompts. It creates a local administrator named after the host user, with no
     password, and installs the VirtIO guest tools at the first sign-in.
 
-    Members of the `libvirtd` group manage the domain with virt-manager or
-    `virsh --connect qemu:///system`. With preservation enabled, `/var/lib/libvirt` keeps
-    the disk image, NVRAM, and TPM state.
+    Manage the domain with virt-manager or `virsh --connect qemu:///system`. Both ask for an
+    administrator password. The user stays out of the `libvirtd` group, whose members can become
+    root without one. With preservation enabled, `/var/lib/libvirt` keeps the disk image, NVRAM,
+    and TPM state.
   '';
   imperativeSteps = ''
     Microsoft blocks scripted ISO downloads, so fetch the installation image manually:
@@ -176,7 +181,7 @@ mkModule {
        <https://www.microsoft.com/software-download/windows11> and compare its SHA-256
        with the hash listed on that page.
     2. Copy it to `/var/lib/libvirt/images/windows-11.iso`.
-    3. Run `windows-vm-install` and watch setup in virt-manager. Windows restarts several
+    3. Run `run0 windows-vm-install` and watch setup in virt-manager. Windows restarts several
        times and signs in automatically when it finishes.
     4. Set a password for the Windows account. The ISO can be deleted afterwards.
   '';

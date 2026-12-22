@@ -8,7 +8,11 @@ mkModule {
   state = {
     nixos.directories = [
       "/var/lib/bluetooth"
-      "/etc/NetworkManager"
+      # NixOS generates the rest of /etc/NetworkManager. A mount over it would hide those files.
+      {
+        directory = "/etc/NetworkManager/system-connections";
+        mode = "0700";
+      }
       "/var/lib/NetworkManager"
     ];
   };
@@ -25,6 +29,9 @@ mkModule {
           networkmanager.enable = true;
 
           useDHCP = false;
+          # NetworkManager is the DHCP client. The hardware report enables dhcpcd for each network
+          # card, which useDHCP does not override.
+          dhcpcd.enable = false;
 
           nftables.enable = true;
 

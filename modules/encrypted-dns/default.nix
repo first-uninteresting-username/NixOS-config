@@ -7,7 +7,12 @@ mkModule {
   ids = ["encrypted-dns"];
   module = {
     # `address#name` gives systemd-resolved the TLS server name to verify.
-    dnsServers ? ["1.1.1.1#cloudflare-dns.com" "1.0.0.1#cloudflare-dns.com"],
+    dnsServers ? [
+      "1.1.1.1#cloudflare-dns.com"
+      "1.0.0.1#cloudflare-dns.com"
+      "9.9.9.9#dns.quad9.net"
+      "149.112.112.112#dns.quad9.net"
+    ],
   }: {
     nixos = {lib, ...}: {
       networking = {
@@ -44,9 +49,10 @@ mkModule {
     };
   docs = ''
     Resolves names through systemd-resolved with strict DNS-over-TLS and DNSSEC validation,
-    using `dnsServers` as the only upstream resolvers. NetworkManager no longer passes DHCP
-    resolvers on, so a network's own DNS server is never queried. LLMNR and resolved's built-in
-    fallback servers are off, so no lookup leaves through another path.
+    using `dnsServers` as the only upstream resolvers: Cloudflare, and Quad9 when Cloudflare stops
+    answering. NetworkManager no longer passes DHCP resolvers on, so a network's own DNS server is
+    never queried. LLMNR and resolved's built-in fallback servers are off, so no lookup leaves
+    through another path.
 
     Tailscale registers MagicDNS on its own link with TLS and DNSSEC turned off, so tailnet
     names still resolve through `100.100.100.100` while every other query uses the encrypted
