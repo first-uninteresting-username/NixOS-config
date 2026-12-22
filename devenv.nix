@@ -79,9 +79,9 @@ in {
     };
   };
 
-  # All worktrees share one hooks directory, but devenv installs a hook that points at the config
-  # of the worktree that ran it last, so removing that worktree breaks every commit. Install a
-  # store script instead: it needs no worktree files, and the root protects it from collection.
+  # All worktrees share one hooks directory. The hook devenv installs needs a generated config in
+  # each worktree, so commits fail in worktrees that never entered this shell. Install a store
+  # script instead: it needs no worktree files, and the root protects it from collection.
   tasks."devenv:git-hooks:install".exec = lib.mkForce ''
     if ! hooks="$(${git} rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/hooks"; then
       echo 1>&2 "WARNING: .git not found; skipping hook installation."
