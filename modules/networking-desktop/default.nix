@@ -29,6 +29,9 @@ mkModule {
           networkmanager.enable = true;
 
           useDHCP = false;
+          # NetworkManager is the DHCP client. The hardware report enables dhcpcd for each network
+          # card, which useDHCP does not override.
+          dhcpcd.enable = false;
 
           firewall = {
             enable = true;
