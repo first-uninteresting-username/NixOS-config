@@ -35,12 +35,14 @@ mkModule {
     stops its server and sessions. Pass `--server` to attach to a running server instead.
     Other subcommands and clients such as T3 Code keep using the shared background service.
     Claude Code does not load the Exa connector from claude.ai; the local Exa MCP server
-    replaces it.
+    replaces it. It also does not download the skills enabled on the claude.ai account; declare
+    skills in `programs.claude-code.skills` instead. Plugins from claude.ai still sync.
     The OpenCode wrapper exports `EXA_API_KEY` from `exaApiKeyPath` when the file is readable
     and the variable is unset, so the built-in `websearch` tool uses the Exa key.
-    OpenCode and fx deny the claude.ai skills that Claude Code syncs into `~/.claude/skills` and
-    that only work in Claude apps (`built-in-browser`, `chrome-browser`, `computer-use`,
-    `docs`, `import-memory`, `morning`); OpenCode also leaves them out of its system prompt.
+    OpenCode and fx deny the claude.ai skills that earlier syncs may have left in
+    `~/.claude/skills` and that only work in Claude apps (`built-in-browser`, `chrome-browser`,
+    `computer-use`, `docs`, `import-memory`, `morning`); OpenCode also leaves them out of its
+    system prompt.
 
     fx is Vercel Labs' coding agent. Home Manager links `~/.fx/mcp.json`, so `fx mcp add`
     refuses to edit it; declare servers in `programs.mcp.servers` instead. fx gets secret
@@ -143,9 +145,12 @@ mkModule {
     }: {
       config = lib.mkMerge [
         {
-          # User settings stay mutable, so the denial lives in a managed settings drop-in.
+          # User settings stay mutable, so these live in managed settings drop-ins.
           environment.etc."claude-code/managed-settings.d/50-deny-claude-ai-exa.json".source = (pkgs.formats.json {}).generate "deny-claude-ai-exa.json" {
             deniedMcpServers = [{serverName = "claude.ai Exa";}];
+          };
+          environment.etc."claude-code/managed-settings.d/50-disable-skill-sync.json".source = (pkgs.formats.json {}).generate "disable-skill-sync.json" {
+            syncClaudeAiSkills = false;
           };
         }
         (lib.optionalAttrs secretsEnable {
