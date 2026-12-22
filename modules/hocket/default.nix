@@ -21,7 +21,7 @@ mkModule {
     system,
     ...
   }: let
-    version = "0.1.982";
+    version = "0.1.1024";
   in
     lib.optionalAttrs (system == "x86_64-linux") {
       # Upstream publishes several releases a day, so this repackages the release .deb
@@ -31,7 +31,7 @@ mkModule {
         inherit version;
         src = pkgs.fetchurl {
           url = "https://github.com/ingoau/hocket/releases/download/v${version}/Hocket-${version}-amd64.deb";
-          hash = "sha256-uBK3UkZGW3KNVACoWCyrLpSLyhtKsVu0CUZ5QlZkhcE=";
+          hash = "sha256-XrZTydIa3GZrJ5JGKW9ZZFsswGBNXICCHY8JU0ug82g=";
         };
         nativeBuildInputs = [
           pkgs.autoPatchelfHook
