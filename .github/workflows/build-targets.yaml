@@ -60,7 +60,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p logs
-          args=(--no-nom --skip-cached --flake ".#${BUILD_ATTR}")
+          args=(--no-nom --skip-cached --out-link result --flake ".#${BUILD_ATTR}")
           if [[ "$CACHE_WRITE" == true && -n "$CACHIX_AUTH_TOKEN" ]]; then
             args+=(--cachix-cache matrix)
           fi
@@ -87,7 +87,7 @@ jobs:
           TOKEN_SCRIPT: ${{ steps.niks3.outputs.auth-token-script }}
         run: |
           set -Eeuo pipefail
-          # Outputs already in a binary cache are skipped above and have no result link.
+          # The build step links only the outputs it built, not those already in a cache.
           shopt -s nullglob
           links=(result*)
           if (( ${#links[@]} == 0 )); then
