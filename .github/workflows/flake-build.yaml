@@ -121,6 +121,9 @@ jobs:
     name: Selected non-ISO packages
     needs: discover
     if: needs.discover.outputs.packagesSelected == 'true'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/build-targets.yaml
     with:
       matrix: ${{ needs.discover.outputs.packagesMatrix }}
@@ -133,6 +136,9 @@ jobs:
     name: Selected behavioral tests
     needs: discover
     if: needs.discover.outputs.testsSelected == 'true'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/build-targets.yaml
     with:
       matrix: ${{ needs.discover.outputs.testsMatrix }}
@@ -145,6 +151,9 @@ jobs:
     name: Hosts
     needs: discover
     if: needs.discover.outputs.hostsSelected == 'true'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/build-targets.yaml
     with:
       matrix: ${{ needs.discover.outputs.hostsMatrix }}
@@ -157,6 +166,9 @@ jobs:
     name: ISO images and smoke tests
     needs: discover
     if: needs.discover.outputs.fullRun == 'true'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/build-targets.yaml
     with:
       matrix: ${{ needs.discover.outputs.isosMatrix }}

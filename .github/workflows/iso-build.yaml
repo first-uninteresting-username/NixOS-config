@@ -75,6 +75,9 @@ jobs:
   build:
     name: ISO images and smoke tests
     needs: discover
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/build-targets.yaml
     with:
       matrix: ${{ needs.discover.outputs.matrix }}

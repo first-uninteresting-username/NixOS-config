@@ -43,6 +43,10 @@ a cached output can finish without rebuilding, while an uncached output must bui
 optional and only enabled when the run has an authorized Cachix token. Fork PRs and runs
 without cache write credentials still build using public substitutes.
 
+Runs with cache write access also push newly built outputs and their closures to the private
+niks3 cache at `niks3.iameasytoremember.com`, authenticated with the job's GitHub OIDC token.
+This step cannot fail a build, and CI never downloads from niks3.
+
 Basic validation checks formatting and lints without rewriting the PR. Statix's
 `repeated_keys` style warning is disabled in `statix.toml` to allow the established
 independent flake exports; other lint checks remain enabled. Host and module templates are
