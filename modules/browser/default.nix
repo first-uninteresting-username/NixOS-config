@@ -158,6 +158,7 @@ mkModule {
               consent-o-matic
               lichess-tools-by-siderite
               linkding-extension
+              duckduckgo-privacy-essentials
             ];
 
             settings = {
