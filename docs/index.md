@@ -14,7 +14,7 @@ and routes tasks to these pages.
 - [Install a host](install-guide.md): seed the age identity and run nixos-anywhere
 - [Rebuild and deploy](usage.md): apply `main`, deploy remotely, and use this flake elsewhere
 - [Host names](host-names.md): origins and proposals
-- [Keybinds](keybinds.md): GNOME and XFCE shortcuts
+- [Keybinds](keybinds.md): GNOME, driftwm and XFCE shortcuts
 
 ## Modules
 
