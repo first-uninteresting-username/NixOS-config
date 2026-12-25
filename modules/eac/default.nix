@@ -276,11 +276,25 @@ mkModule {
 
           # Epic's native launcher, which installs and starts Fortnite. Its runtime has its
           # own /usr, so the read-only bind shows a game's EAC setup the installed service
-          # binary; an install through pkexec cannot work inside that sandbox.
+          # binary; an install through pkexec cannot work inside that sandbox. That /usr is
+          # read-only, so bwrap needs the mount point to exist in it. Steam's buildRuntimeEnv
+          # sets extraBuildCommands itself and only passes extraBuildCommandsMulti through.
           users.users.${userName}.packages = [
-            (pkgs.epic-games-launcher.overrideAttrs (old: {
-              extraBwrapArgs = (old.extraBwrapArgs or []) ++ ["--ro-bind-try /usr/local/bin /usr/local/bin"];
-            }))
+            ((pkgs.epic-games-launcher.override {
+                steam =
+                  pkgs.steam
+                  // {
+                    buildRuntimeEnv = args:
+                      pkgs.steam.buildRuntimeEnv (args
+                        // {
+                          extraBuildCommandsMulti = ''
+                            mkdir -p $out/usr/local/bin
+                          '';
+                        });
+                  };
+              }).overrideAttrs (old: {
+                extraBwrapArgs = (old.extraBwrapArgs or []) ++ ["--ro-bind-try /usr/local/bin /usr/local/bin"];
+              }))
           ];
 
           # Epic's units, as its installer writes them, but starting the binary from a

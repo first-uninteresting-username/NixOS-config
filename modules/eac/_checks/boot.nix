@@ -130,7 +130,13 @@ pkgs.testers.runNixOSTest {
         launcher = "/etc/profiles/per-user/user/bin/epic-games-launcher"
         machine.succeed(f"test -x {launcher}")
         # The launcher's runtime replaces /usr; a game's EAC setup must still find the service.
-        machine.succeed(f"grep -q -- '--ro-bind-try /usr/local/bin /usr/local/bin' $(readlink -f {launcher})")
+        # Start the real sandbox, with a probe in place of the graphical launcher.
+        probe = "/usr/bin/test -x /usr/local/bin/easyanticheat_eos"
+        machine.succeed(
+            f"sed -E 's#^ */nix/store/[^ ]*-container-init .*#{probe}#' $(readlink -f {launcher}) > /tmp/probe",
+            f"grep -qxF '{probe}' /tmp/probe",
+            "su - user -c 'bash /tmp/probe' 2>&1",
+        )
 
     with subtest("The next reboot returns to Limine"):
         machine.reboot()
