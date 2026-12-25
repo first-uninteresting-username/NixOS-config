@@ -53,7 +53,7 @@ secrets, Git uses a local identity, SSH uses keys supplied by the user, and Netw
 accepts manually configured connections. ISO hosts keep their public user credentials.
 Set `preservationEnable` only with a suitable `/persist` filesystem.
 
-Edit encrypted secrets through `sops` or `sops-easy`. List the entries that the host's modules
+[Edit encrypted secrets](secrets.md) with `sops-easy`. List the entries that the host's modules
 read, then add the missing ones to `secrets/secrets.yaml`:
 
 ```bash
