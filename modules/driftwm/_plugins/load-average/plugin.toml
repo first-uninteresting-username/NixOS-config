@@ -1,0 +1,12 @@
+id = "first-uninteresting-username/load-average"
+name = "Load Average"
+version = "1.0.0"
+plugin_api = 43
+author = "first-uninteresting-username"
+license = "GPL-3.0-or-later"
+icon = "activity"
+description = "The 1-minute load average, which the built-in sysmon widget does not offer."
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
