@@ -72,7 +72,7 @@ jobs:
         id: niks3
         if: inputs.cache-write
         continue-on-error: true
-        uses: Mic92/niks3-action@53fc4d8be8e7f3693e1a6be91eede40590b0d1d2 # v1
+        uses: Mic92/niks3-action@6eb1248f040c37bebec898f7939f1b66532e012c # v1
         with:
           server-url: https://niks3.iameasytoremember.com
           skip-push: true
