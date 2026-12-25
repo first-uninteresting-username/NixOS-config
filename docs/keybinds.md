@@ -31,6 +31,41 @@
 - Caps Lock is swapped with Escape
 - Natural scrolling is used for both mouse and touchpad
 
+## driftwm
+
+The driftwm session on armin has no workspaces and no minimizing. The keys above do the nearest
+thing there, and these keys differ or are new:
+
+| Keybind                               | Action                                             |
+| ------------------------------------- | -------------------------------------------------- |
+| Super                                 | Show all windows, and back                         |
+| Super + Tab                           | Go through the windows, the last used first        |
+| Super + d                             | Go to the middle of the canvas, and back           |
+| Super + g                             | Suspend window (closes the app, leaves a stand-in) |
+| Super + Shift + g                     | Fill the free space around the window              |
+| Super + Shift + f                     | Fullscreen                                         |
+| Super + 1-4                           | Go to bookmark                                     |
+| Super + Shift + 1-4                   | Move window to bookmark                            |
+| Super + Ctrl + 1-4                    | Save the view as bookmark                          |
+| Super + arrows or hjkl                | Focus the nearest window                           |
+| Super + Shift + arrows or hjkl        | Move window to the next snap spot                  |
+| Super + Ctrl + arrows or hjkl         | Resize window to the next snap spot                |
+| Super + Ctrl + Shift + arrows or hjkl | Move the view                                      |
+| Super + c                             | Center window                                      |
+| Super + x                             | Center the window under the pointer                |
+| Super + t                             | Pin window to the screen                           |
+| Super + Shift + w                     | Show the windows snapped to this one, and back     |
+| Super + = / - / 0                     | Zoom in / out / to 100%                            |
+| Super + Space                         | Noctalia launcher                                  |
+| Super + Shift + Space                 | Hexecute launcher                                  |
+| Super + s                             | Control center                                     |
+| Super + Escape                        | Session menu                                       |
+| Super + Ctrl + Shift + q              | Quit driftwm without asking                        |
+
+Super + left drag moves a window, Super + right drag resizes it, and Alt + left drag moves the
+view. On the touchpad, three fingers move the view and pinch to zoom, and four fingers swipe to
+the next window, pinch in to show all windows, and pinch out to go to the middle.
+
 ## XFCE
 
 XFCE hosts use the same bindings with Ctrl + Shift in place of Super, and Alt in place of

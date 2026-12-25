@@ -1,0 +1,17 @@
+id = "first-uninteresting-username/hackastats"
+name = "Hackastats"
+version = "1.0.0"
+plugin_api = 43
+author = "first-uninteresting-username"
+license = "GPL-3.0-or-later"
+icon = "code"
+description = "Today's coding time from the server in ~/.wakatime.cfg."
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+# One request serves the bars of every monitor.
+[[service]]
+id = "fetch"
+entry = "fetch.luau"

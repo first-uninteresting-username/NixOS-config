@@ -1,0 +1,35 @@
+id = "first-uninteresting-username/claude-pace"
+name = "Claude Pace"
+version = "1.0.0"
+plugin_api = 43
+author = "first-uninteresting-username"
+license = "GPL-3.0-or-later"
+icon = "gauge"
+description = "Claude usage, with a marker for how much of each limit window has elapsed."
+
+[[setting]]
+key = "under_color"
+type = "color"
+label_key = "settings.under_color"
+default = "tertiary"
+
+[[setting]]
+key = "near_color"
+type = "color"
+label_key = "settings.near_color"
+default = "secondary"
+
+[[setting]]
+key = "over_color"
+type = "color"
+label_key = "settings.over_color"
+default = "error"
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+# One request serves the bars of every monitor, and only one runtime refreshes the login.
+[[service]]
+id = "fetch"
+entry = "fetch.luau"
