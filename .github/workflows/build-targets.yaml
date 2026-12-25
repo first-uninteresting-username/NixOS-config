@@ -27,6 +27,10 @@ jobs:
   build:
     name: ${{ matrix.type }} - ${{ matrix.name }} (${{ matrix.system }})
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      # Authenticates pushes to niks3 without a stored secret.
+      id-token: write
     strategy:
       fail-fast: false
       max-parallel: 17
@@ -56,11 +60,42 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p logs
-          args=(--no-nom --skip-cached --flake ".#${BUILD_ATTR}")
+          args=(--no-nom --skip-cached --out-link result --flake ".#${BUILD_ATTR}")
           if [[ "$CACHE_WRITE" == true && -n "$CACHIX_AUTH_TOKEN" ]]; then
             args+=(--cachix-cache matrix)
           fi
           nix run --inputs-from . nixpkgs#nix-fast-build -- "${args[@]}" 2>&1 | tee logs/build.log
+
+      # niks3 pushes in its own step because Nix runs only one post-build hook, which the
+      # Cachix action uses. The server runs at home, so an outage must not fail the build.
+      - name: Set up niks3
+        id: niks3
+        if: inputs.cache-write
+        continue-on-error: true
+        uses: Mic92/niks3-action@53fc4d8be8e7f3693e1a6be91eede40590b0d1d2 # v1
+        with:
+          server-url: https://niks3.iameasytoremember.com
+          skip-push: true
+
+      - name: Push new outputs to niks3
+        if: steps.niks3.outputs.auth-token-script != ''
+        continue-on-error: true
+        timeout-minutes: 60
+        shell: bash
+        env:
+          NIKS3_BIN: ${{ steps.niks3.outputs.binary-dir }}/niks3
+          TOKEN_SCRIPT: ${{ steps.niks3.outputs.auth-token-script }}
+        run: |
+          set -Eeuo pipefail
+          # The build step links only the outputs it built, not those already in a cache.
+          shopt -s nullglob
+          links=(result*)
+          if (( ${#links[@]} == 0 )); then
+            echo 'No newly built outputs to push.'
+            exit 0
+          fi
+          "$NIKS3_BIN" push --server-url https://niks3.iameasytoremember.com \
+            --auth-token-script "$TOKEN_SCRIPT" "${links[@]}"
 
       - name: Collect derivation failure logs
         if: failure()
