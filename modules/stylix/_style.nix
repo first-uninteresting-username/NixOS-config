@@ -10,7 +10,15 @@
   packages,
 }: let
   cfg = theme;
-  inherit (config.lib.stylix) colors;
+  # The eac module's boot path gets a cool-coloured wallpaper, so it is recognisable at a glance.
+  isEac = lib.elem "eac" (config.system.nixos.tags or []);
+  colors =
+    config.lib.stylix.colors
+    // lib.optionalAttrs isEac {
+      base08 = config.lib.stylix.colors.base0D;
+      base09 = config.lib.stylix.colors.base0D;
+      base0A = config.lib.stylix.colors.base0C;
+    };
 
   defaultSvgContent = ''
     <svg height="2160" viewBox="0 0 3840 2160" width="3840"

@@ -358,6 +358,9 @@ mkModule {
     is appended to BootOrder behind the normal entry, because some firmware deletes entries that
     BootOrder does not list; `eac-reboot` starts it once through BootNext.
 
+    With the stylix module, a generated wallpaper swaps its red, orange, and yellow for blue
+    and cyan on the EAC path, which shows at a glance which path is running.
+
     Epic's native Epic Games Launcher is only installed on the EAC path. Its login and
     settings persist; games install to ~/Games.
 
