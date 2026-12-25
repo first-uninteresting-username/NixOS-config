@@ -19,11 +19,14 @@ mkModule {
   }: let
     # Pins from CachyOS's generic x86_64 repository. archive.cachyos.org keeps every version
     # of it, so a pin stays fetchable after the mirrors move on. `_update.py` bumps them.
+    # The archive comes first: the mirror answers a removed file with an HTML page and status
+    # 200, so fetchurl would accept it and never try the next URL. The newest version reaches
+    # the archive late, and its 404 falls through to the mirror.
     cachyos = lib.mapAttrs (_: pin:
       pkgs.fetchurl {
         urls = [
-          "https://mirror.cachyos.org/repo/x86_64/cachyos/${pin.file}"
           "https://archive.cachyos.org/archive/cachyos/${pin.file}"
+          "https://mirror.cachyos.org/repo/x86_64/cachyos/${pin.file}"
         ];
         inherit (pin) hash;
       }) {
@@ -246,7 +249,7 @@ mkModule {
               --esp ${lib.escapeShellArg config.boot.loader.efi.efiSysMountPoint} \
               --directory ${directory} \
               --label ${lib.escapeShellArg label} \
-              --generations 3 \
+              --generations 1 \
               --systemd-boot ${packages.boot-files}/lib/systemd-bootx64.efi \
               --efibootmgr ${lib.getExe pkgs.efibootmgr} \
               || echo "eac: installing the EAC boot path failed; the normal boot is unaffected" >&2
@@ -350,10 +353,10 @@ mkModule {
     does not ship, such as Waydroid's `binder_linux`, stay unloaded there.
 
     After each boot loader install, `eac-boot` copies the kernel, initrd, and systemd-boot to
-    `EFI/nixos-eac` on the ESP and writes `loader/entries/nixos-eac-*.conf` for the default
-    generation and the two before it. The firmware entry is appended to BootOrder behind the
-    normal entry, because some firmware deletes entries that BootOrder does not list;
-    `eac-reboot` starts it once through BootNext.
+    `EFI/nixos-eac` on the ESP and writes a `loader/entries/nixos-eac-*.conf` entry. It does so
+    only for the default generation, because the ESP also holds Limine's ten. The firmware entry
+    is appended to BootOrder behind the normal entry, because some firmware deletes entries that
+    BootOrder does not list; `eac-reboot` starts it once through BootNext.
 
     Epic's native Epic Games Launcher is only installed on the EAC path. Its login and
     settings persist; games install to ~/Games.
@@ -368,7 +371,8 @@ mkModule {
     1. In the firmware settings, enable the TPM (AMD CPU fTPM, Intel PTT) and the IOMMU,
        clear the Secure Boot keys to enter Setup Mode, and keep Secure Boot disabled.
     2. Boot normally and run `run0 eac-enroll-keys`. It enrolls sbctl's keys with
-       Microsoft's and the CachyOS EAC CA, then signs Limine.
+       Microsoft's and the CachyOS EAC CA, then signs Limine. Use it instead of the
+       `sbctl enroll-keys` command in the bootloader steps, which leaves out the CachyOS CA.
     3. Enable Secure Boot in the firmware settings and boot normally.
     4. Run `run0 eac-reboot`. On the EAC path, run `run0 eac-status`; every check except the
        AMD GPU IOMMU warning should pass.
