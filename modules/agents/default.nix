@@ -382,22 +382,31 @@ mkModule {
       agentsGuide = ''
         # Agents workspace
 
-        You are working on a NixOS system managed declaratively from a Nix flake.
+        This is a NixOS machine. The flake in `~/Agents/NixOS-config` declares its system and
+        user configuration.
 
-        - Save files you are working on in this directory (`~/Agents`). It is your local workspace
-          and persists across reboots.
-        - Do not install software imperatively. System and user configuration changes belong in the
-          NixOS configuration.
-        - Create persistent skills in the NixOS configuration, not in `~/.claude` or
-          `~/.config/opencode`, so they are managed declaratively.
-        - When a command needs root privileges, use `run0` instead of `sudo`.
-        - The NixOS configuration lives in `./NixOS-config`. If it is missing, clone it:
+        - **Files:** keep work in `~/Agents`, with a subdirectory for each project. It persists
+          across reboots.
+        - **Missing tools:** run them with `nix run nixpkgs#<package>` or
+          `nix shell nixpkgs#<package>`. Anything that should stay installed goes in the flake.
+        - **Configuration:** a dotfile that links into `/nix/store` is generated, so change its
+          source in the flake. Skills and MCP servers for agents belong there too. This file comes
+          from `modules/agents/default.nix`.
+        - **Root:** use `run0` instead of `sudo`.
+
+        ## Before you read or change the flake
+
+        The `NixOS-config` checkout is shared between sessions and often behind `main`. Fetch
+        first, then follow the current rules, not the copy in the checkout:
 
         ```bash
-        gh repo clone NixOS-config
+        cd ~/Agents
+        [ -d NixOS-config ] || gh repo clone NixOS-config
+        git -C NixOS-config fetch origin main
+        git -C NixOS-config show origin/main:AGENTS.md
         ```
 
-        Read `NixOS-config/AGENTS.md` before changing the configuration.
+        Make changes in a separate `git worktree` created from `origin/main`.
       '';
     in {
       imports = [
