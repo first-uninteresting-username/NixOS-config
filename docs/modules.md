@@ -51,6 +51,10 @@ descriptions, and optional defaults in `arguments/`; the [argument reference](mo
 is generated from those declarations. Module-specific defaults use ordinary optional
 function parameters. Explicit host values override function defaults and common defaults.
 Put system-only requirements in the `nixos` function and home-only requirements in `home`.
+Share settings between modules through these arguments, not through `custom.*` options.
+
+Standalone Home Manager evaluates `home` sections without a NixOS configuration, so a shared
+`home` section must not require `osConfig`. Use a declared argument instead.
 
 Each module has its own directory. Place companion Nix sources in underscore-prefixed
 files or directories so discovery excludes them. Modules do not import other registry

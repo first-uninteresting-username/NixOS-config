@@ -24,6 +24,8 @@ mkModule {
     ];
   };
   module = _: {
+    # Nix-crab has separate system and home modules. When changing either section, read both in the
+    # pinned input.
     nixos = {inputs, ...}: {
       imports = [
         inputs.nix-crab.nixosModules.default
