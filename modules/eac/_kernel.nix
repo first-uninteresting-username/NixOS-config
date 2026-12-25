@@ -27,7 +27,8 @@
   features ? {},
 }:
 assert lib.assertMsg (kernelPatches == []) "eac: boot.kernelPatches cannot apply to CachyOS's signed kernel.";
-assert lib.assertMsg (randstructSeed == "") "eac: boot.kernel.randstructSeed cannot apply to CachyOS's signed kernel."; let
+assert lib.assertMsg (randstructSeed == "") "eac: boot.kernel.randstructSeed cannot apply to CachyOS's signed kernel.";
+let
   # The same interface as nixpkgs' kernel.config.
   config = let
     values = lib.listToAttrs (lib.concatMap (line: let
