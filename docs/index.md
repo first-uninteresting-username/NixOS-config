@@ -13,6 +13,7 @@ and routes tasks to these pages.
 - [Create a host](host-creation-guide.md): declaration, hardware module, users, and secrets
 - [Install a host](install-guide.md): seed the age identity and run nixos-anywhere
 - [Rebuild and deploy](usage.md): apply `main`, deploy remotely, and use this flake elsewhere
+- [Secrets](secrets.md): edit encrypted entries and handle values safely
 - [Host names](host-names.md): origins and proposals
 - [Keybinds](keybinds.md): GNOME, driftwm and XFCE shortcuts
 
