@@ -144,41 +144,44 @@ in
     imperativeSteps = ''
       ### Add a provider
 
-      These steps work for any OpenAI-compatible endpoint. Run them from the repository root.
+      These steps work for any OpenAI-compatible endpoint. Run them in Bash from the
+      repository root.
 
       1. Create `modules/opencode-providers/_providers/<id>.json`. The file name becomes the
-         provider ID in OpenCode, and `apiKeySecret` names the sops secret for the key:
+          provider ID in OpenCode, and `apiKeySecret` names the sops secret for the key:
 
-         ```json
-         {
-           "name": "Example",
-           "package": "@ai-sdk/openai-compatible",
-           "apiKeySecret": "EXAMPLE_API_KEY",
-           "settings": {"baseURL": "https://api.example.com/v1"},
-           "models": {}
-         }
-         ```
+          ```json
+          {
+            "name": "Example",
+            "package": "@ai-sdk/openai-compatible",
+            "apiKeySecret": "EXAMPLE_API_KEY",
+            "settings": {"baseURL": "https://api.example.com/v1"},
+            "models": {}
+          }
+          ```
 
       2. Store the key in sops. The command prompts for the key, so it stays out of shell
-         history:
+          history and process listings:
 
-         ```bash
-         read -rsp 'API key: ' key && run0 sops-easy set secrets/secrets.yaml \
-           '["EXAMPLE_API_KEY"]' "\"$key\"" && run0 chown "$USER": secrets/secrets.yaml
-         ```
+          ```bash
+          read -rsp 'API key: ' key
+          printf %s "$key" | jq -Rs . \
+            | run0 sops-easy set --value-stdin secrets/secrets.yaml '["EXAMPLE_API_KEY"]'
+          run0 chown "$USER": secrets/secrets.yaml
+          ```
 
       3. Fill `models` from the provider's `/models` endpoint. Before the first rebuild the
-         key is not yet in `/run/secrets`, so point the sync tool at a temporary copy:
+          key is not yet in `/run/secrets`, so point the sync tool at a temporary copy:
 
-         ```bash
-         d=$(mktemp -d) && read -rsp 'API key: ' key && printf %s "$key" > "$d/EXAMPLE_API_KEY"
-         OPENCODE_PROVIDER_SECRET_DIR=$d nix run .#opencode-providers-sync-models -- \
-           modules/opencode-providers/_providers/<id>.json
-         rm -r "$d"
-         ```
+          ```bash
+          d=$(mktemp -d) && read -rsp 'API key: ' key && printf %s "$key" > "$d/EXAMPLE_API_KEY"
+          OPENCODE_PROVIDER_SECRET_DIR=$d nix run .#opencode-providers-sync-models -- \
+            modules/opencode-providers/_providers/<id>.json
+          rm -r "$d"
+          ```
 
-      4. Commit the JSON file and `secrets/secrets.yaml`, then rebuild. The models appear in
-         OpenCode's model picker as `<id>/<model>`.
+      4. Merge the JSON file and `secrets/secrets.yaml` to `main`, then rebuild. The models appear in
+          OpenCode's model picker as `<id>/<model>`.
 
       ### Maintain a provider
 

@@ -9,7 +9,8 @@ mkModule {
     Sops-nix decrypts the host's encrypted secrets with an age identity supplied during installation.
     Set `secretsEnable = true` to enable decryption and credential consumers.
     With it disabled, selected modules retain their ordinary functionality without managed credentials.
-    The `sops-easy` command selects the installed identity when editing encrypted files.
+    The `sops-easy` command edits encrypted files with the installed identity. Only root can read
+    that identity, so run it as `run0 sops-easy`.
     Keep secret values and private keys out of the repository and generated documentation.
   '';
   imperativeSteps = {
@@ -31,7 +32,7 @@ mkModule {
 
       For an installation using nixos-anywhere's `--extra-files ./tmp`, put the key at
       `./tmp${keyDirectory}/keys.txt` on the source machine. Set the staged directory to
-      mode `0700` and the key to mode `0600`, both owned by root, before installation.
+      mode `0700` and the key to mode `0600`; nixos-anywhere makes root the owner on the target.
       Transfer the key securely and keep it outside Git.
     '';
   state = {

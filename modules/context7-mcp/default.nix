@@ -17,8 +17,8 @@ mkModule {
   };
   docs = ''
     The `agents` host ID enables this module. It adds Context7's hosted MCP server at
-    `context7McpUrl` to the shared `programs.mcp.servers`, so Claude Code and OpenCode can
-    look up current library documentation. The server runs keyless with Context7's free rate
+    `context7McpUrl` to the shared `programs.mcp.servers`, so Claude Code, OpenCode, and
+    fx can look up current library documentation. The server runs keyless with Context7's free rate
     limits.
   '';
 }
