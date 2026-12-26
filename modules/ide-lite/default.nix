@@ -16,13 +16,14 @@ mkModule {
     - Formatting on save: Alejandra for Nix through the format plugin, and Prettier for
       Markdown through a before-save external tool.
     - Coding time: the packaged [kate-wakatime](https://github.com/Tatsh/kate-wakatime) plugin
-      sends heartbeats through `wakatime-cli` on edits and saves, using the `IDE` module's
-      Hackatime configuration.
+      sends heartbeats through `wakatime-cli` on edits and saves, using the `wakatime`
+      module's Hackatime configuration.
     - Interface: last-session restore, minimap, breadcrumbs, indent guides, trailing-space
       markers, and a hidden menu bar. The project, file tree, search, terminal, git blame,
       build, snippets, color picker, and Markdown preview plugins are enabled.
 
-    `VISUAL` is `kate --block`, and the **NixOS Config** launcher opens this repository in Kate.
+    `VISUAL` is `kate --block`, and the **NixOS Config** launcher opens the checkout at
+    `~/Projects/NixOS-config` in Kate.
 
     Kate rewrites its configuration files at runtime, so activation merges the managed keys
     into `katerc` and enables the plugins in every saved session. Settings changed in Kate's

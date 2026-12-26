@@ -126,14 +126,19 @@ mkModule {
     the same login behind Orchard login protection.
   '';
   imperativeSteps = ''
-    To add a host, generate its identity and store the key in sops:
+    To add a host, generate its identity in Bash from the repository root. The first command prints
+    the device ID. The others copy the certificate into the module and store the key in sops:
 
     ```bash
-    syncthing generate --home="$(mktemp -d)"   # prints the device ID
+    d=$(mktemp -d) && syncthing generate --home="$d"
+    cp "$d/cert.pem" modules/syncthing/_certs/<host>.pem
+    jq -Rs . "$d/key.pem" \
+      | run0 sops-easy set --value-stdin secrets/secrets.yaml '["syncthing"]["keys"]["<host>"]'
+    run0 chown "$USER": secrets/secrets.yaml
+    rm -r "$d"
     ```
 
-    Commit `cert.pem` as `_certs/<host>.pem`, set `key.pem` as `syncthing/keys/<host>`, and
-    add the device ID to `syncthingDevices`. The Orchard instance is not managed by NixOS;
+    Then add the device ID to `syncthingDevices`. The Orchard instance is not managed by NixOS;
     add the new device there and share the `sync` folder with it:
 
     ```bash

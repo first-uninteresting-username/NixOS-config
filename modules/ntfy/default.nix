@@ -149,13 +149,19 @@ mkModule {
     anonymous access, so without secrets the service is not installed.
   '';
   imperativeSteps = ''
-    With secrets enabled, create an access token on the ntfy server and store it in sops:
+    With secrets enabled, create an access token inside the ntfy server's container:
 
     ```bash
-    ntfy token add --label nixos-desktops <user>   # inside the server container
-    sops-easy secrets/secrets.yaml
+    ntfy token add --label nixos-desktops <user>
     ```
 
-    Add the `tk_…` value as `NTFY_TOKEN`, then rebuild.
+    Store it in sops from the repository root on a host:
+
+    ```bash
+    run0 sops-easy secrets/secrets.yaml
+    run0 chown "$USER": secrets/secrets.yaml
+    ```
+
+    Add the `tk_…` value as `NTFY_TOKEN`, merge the change to `main`, then rebuild.
   '';
 }

@@ -16,6 +16,8 @@ mkModule {
     The boot menu also offers Memtest86+, which tests the memory without starting NixOS.
   '';
   imperativeSteps = ''
+    On hosts with the `eac` module, follow its steps instead, which also enroll the CachyOS CA.
+
     To turn on Secure Boot, first rebuild, reboot, and rebuild again: the second rebuild creates
     the keys in the preserved directory. Check that `/persist/var/lib/sbctl/keys` exists.
     Then clear the Secure Boot keys in the firmware settings (Setup Mode) and enroll:
