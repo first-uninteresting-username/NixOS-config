@@ -320,5 +320,5 @@
     meta.mainProgram = "open-docs";
   };
 in {
-  inherit source site openDocs desktop package;
+  inherit pages source site openDocs desktop package;
 }

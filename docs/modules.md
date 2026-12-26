@@ -145,6 +145,11 @@ imperativeSteps = {role, userName}:
   if role == "home" then "Prepare the home directory for `${userName}`." else null;
 ```
 
+Every sops secret that a host declares needs an imperative step that names it, normally with
+`set-secret <name>`. Write `<host>` for the host name in a per-host entry. Indent code blocks
+inside numbered lists by 4 spaces, or the numbering restarts. The `module-docs` check enforces
+these rules and rejects broken links.
+
 Use `role` guards for instructions that only apply to one host role. Only arguments used
 by the resulting text are evaluated. Never embed secret values in generated documentation.
 The [library API][host-documentation] describes the available context.
