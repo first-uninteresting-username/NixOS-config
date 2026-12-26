@@ -9,7 +9,10 @@ mkModule {
     Sops-nix decrypts the host's encrypted secrets with an age identity supplied during installation.
     Set `secretsEnable = true` to enable decryption and credential consumers.
     With it disabled, selected modules retain their ordinary functionality without managed credentials.
-    The `sops-easy` command selects the installed identity when editing encrypted files.
+    The `sops-easy` command edits encrypted files with the installed identity. Only root can read
+    that identity, so run it as `run0 sops-easy`.
+    `set-secret NAME` prompts for one value and stores it, and `set-secret --file PATH NAME` stores
+    a file such as a private key. Run either inside a checkout of the repository.
     Keep secret values and private keys out of the repository and generated documentation.
   '';
   imperativeSteps = {
@@ -31,7 +34,7 @@ mkModule {
 
       For an installation using nixos-anywhere's `--extra-files ./tmp`, put the key at
       `./tmp${keyDirectory}/keys.txt` on the source machine. Set the staged directory to
-      mode `0700` and the key to mode `0600`, both owned by root, before installation.
+      mode `0700` and the key to mode `0600`; nixos-anywhere makes root the owner on the target.
       Transfer the key securely and keep it outside Git.
     '';
   state = {
@@ -74,6 +77,7 @@ mkModule {
           sops
           age
           packages.sops-easy
+          packages.set-secret
         ];
 
         sops = {
@@ -94,11 +98,20 @@ mkModule {
     lib,
     pkgs,
     system,
+    packages,
     ...
   }: {
+    set-secret = import ./_checks/set-secret.nix {
+      inherit pkgs;
+      setSecret = packages.set-secret;
+    };
     toggle = import ./_checks/toggle.nix {inherit self inputs lib pkgs system;};
   };
-  packages = {pkgs, ...}: {
+  packages = {
+    lib,
+    pkgs,
+    ...
+  }: let
     sops-easy = pkgs.writeShellApplication {
       name = "sops-easy";
       runtimeInputs = with pkgs; [
@@ -118,6 +131,14 @@ mkModule {
 
         sops "$@"
       '';
+    };
+  in {
+    inherit sops-easy;
+    # Stores one value in sops; module instructions use it for every credential.
+    set-secret = pkgs.writeShellApplication {
+      name = "set-secret";
+      runtimeInputs = with pkgs; [coreutils git jq];
+      text = "sopsEasy=${lib.getExe sops-easy}\n" + builtins.readFile ./_set-secret.sh;
     };
   };
 }

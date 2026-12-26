@@ -16,7 +16,7 @@ mkModule {
       else "This host produces a standalone Home Manager activation package."
     }
 
-    Run `open-docs` to read this host's documentation in a terminal browser.
+    Run `open-docs` to read this host's documentation in the terminal.
     The application menu also contains a documentation launcher for a graphical browser.
   '';
   module = _: {

@@ -36,6 +36,13 @@ jobs:
           mkdir -p logs
           nix build --no-link -L .#checks.x86_64-linux.lint 2>&1 | tee logs/lints.log
 
+      # Any module can break the documentation of a host, so this does not depend on selection.
+      - name: Validate documentation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          nix build --no-link -L .#checks.x86_64-linux.module-docs 2>&1 | tee logs/module-docs.log
+
       # Nix cannot capture throw messages in a derivation, so these evaluations run here.
       - name: Validate module-library diagnostics
         shell: bash

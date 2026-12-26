@@ -180,7 +180,7 @@ mkModule {
     1. Download the Windows 11 multi-edition ISO (English, x64) from
        <https://www.microsoft.com/software-download/windows11> and compare its SHA-256
        with the hash listed on that page.
-    2. Copy it to `/var/lib/libvirt/images/windows-11.iso`.
+    2. Copy it as root: `run0 cp <iso> /var/lib/libvirt/images/windows-11.iso`.
     3. Run `run0 windows-vm-install` and watch setup in virt-manager. Windows restarts several
        times and signs in automatically when it finishes.
     4. Set a password for the Windows account. The ISO can be deleted afterwards.

@@ -5,6 +5,17 @@
 mkModule {
   name = "hack";
   ids = ["hack"];
+  imperativeSteps = {secretsEnable}:
+    if !secretsEnable
+    then null
+    else ''
+      Create an API key at <https://ai.hackclub.com> and store it. Merge the change to `main`, then
+      rebuild:
+
+      ```bash
+      set-secret HACK_CLUB_AI_API_KEY
+      ```
+    '';
   module = {
     hackApiKeyPath ? "/run/secrets/HACK_CLUB_AI_API_KEY",
   }: {

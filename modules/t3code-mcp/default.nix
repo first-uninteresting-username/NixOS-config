@@ -63,7 +63,7 @@ mkModule {
   docs = ''
     The `agents` host ID enables this module. With secrets enabled, it adds the T3 Code
     server's MCP endpoint at `t3codeMcpUrl` to the shared `programs.mcp.servers` as `t3`, so
-    Claude Code and OpenCode can read T3 Code projects and threads and start and message
+    Claude Code, OpenCode, and fx can read T3 Code projects and threads and start and message
     threads at full access.
 
     Agents authenticate with a bearer token that sops-nix decrypts from `T3_MCP_TOKEN` to
@@ -82,8 +82,14 @@ mkModule {
     ```
 
     It mints a two-minute pairing code on the host over SSH, approves a full-access client
-    with it, and writes the token to `secrets/secrets.yaml` through `run0 sops-easy`. Commit
-    the secret and deploy the agent hosts. Old tokens can be revoked with
-    `t3 auth session revoke` on the host.
+    with it, and stores the token in sops as `T3_MCP_TOKEN`. Merge
+    the secret to `main` and rebuild the agent hosts.
+
+    To revoke an old token, find its session ID on the T3 Code host and revoke it there:
+
+    ```bash
+    t3 auth session list --base-dir ~/.t3
+    t3 auth session revoke --base-dir ~/.t3 <session-id>
+    ```
   '';
 }

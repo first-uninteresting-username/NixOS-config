@@ -157,7 +157,8 @@ mkModule {
     Adds a [driftwm](https://github.com/malbiruk/driftwm) session to the login screen, next to the
     other desktops. driftwm puts windows on an endless canvas that you move with three fingers.
     [Noctalia](https://docs.noctalia.dev) draws the bar, dock, launcher, notifications and lock
-    screen. The [keybinds](../keybinds.md) follow the GNOME module where driftwm has an equivalent.
+    screen. The [keybinds](https://first-uninteresting-username.github.io/NixOS-config/keybinds/)
+    follow the GNOME module where driftwm has an equivalent.
 
     Nix owns the settings of both programs, and the build checks both files. Changes in
     Noctalia's settings window last until the next boot. Launcher usage, notification history,

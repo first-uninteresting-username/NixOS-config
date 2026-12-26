@@ -13,7 +13,7 @@ mkModule {
   docs = ''
     Installs Hack Club Lookout from nixpkgs, a time-tracking client that records
     periodic screen captures. The `lookout` host ID enables it; victim and armin select it.
-    The desktop launcher starts `lookout-desktop`.
+    The desktop launcher starts `lookout`.
     Configuration and data under `~/.config` and `~/.local/share` persist through the xdg module.
   '';
   imperativeSteps = ''

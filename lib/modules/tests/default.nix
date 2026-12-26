@@ -614,6 +614,8 @@ in {
     grep -F -- '- `/var/lib/fixture/system`' ${statefulNixos.documentation.source}/docs/state.md
     grep -F -- '- `/etc/fixture-state` (mode: 0600)' ${statefulNixos.documentation.source}/docs/state.md
     grep -F -- '- `.local/share/fixture`' ${statefulNixos.documentation.source}/docs/state.md
+    ${lib.getExe statefulNixos.documentation.openDocs} state | grep -F -- '- `.local/share/fixture`'
+    ! ${lib.getExe statefulNixos.documentation.openDocs} missing-page
     touch "$out"
   '';
 }

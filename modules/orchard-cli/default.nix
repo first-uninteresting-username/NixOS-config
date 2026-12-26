@@ -158,14 +158,14 @@ mkModule {
   };
   docs = ''
     Installs the Orchard platform CLI as `orchard` from the pinned upstream release.
-    The `orchard-cli` host ID enables it; victim and armin select it by default.
+    The `orchard-cli` host ID enables it.
     Linux binaries for x86_64 and aarch64 use upstream SHA-256 checksums.
     Run `orchard --help` for commands.
     `passthru.updateScript` uses Nixpkgs’ `nix-update-script` for both Linux architectures.
-    The scheduled package updater runs it every 54 hours and opens an update PR.
+    The scheduled package updater runs it about every 54 hours and opens an update PR.
     Run it manually from the repository with:
 
-    ```sh
+    ```bash
     nix run .#update-packages -- orchard-cli
     ```
 
@@ -186,11 +186,12 @@ mkModule {
     ```bash
     orchard auth login
     orchard auth token create --name nixos-config --scope exec
-    sops-easy secrets/secrets.yaml
+    set-secret ORCHARD_API_TOKEN
     ```
 
-    Add the printed `orch_…` value as `ORCHARD_API_TOKEN`, then rebuild. After the rebuild,
-    `orchard auth logout` removes the browser login, and the CLI uses the sops token.
+    Merge the change to `main`, then
+    rebuild. After the rebuild, `orchard auth logout` removes the browser login, and the CLI
+    uses the sops token.
 
     Without secrets, run `orchard auth login`. MCP clients open a browser to approve the
     connection the first time it uses the Orchard tools.

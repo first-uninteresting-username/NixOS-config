@@ -5,7 +5,7 @@ A comprehensive OS-as-a-code solution based on NixOS (Work in progress).
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/first-uninteresting-username/NixOS-config)
 ![Hackatime Badge](https://hackatime.hackclub.com/api/v1/badge/U0A9Y38B28H/first-uninteresting-username/NixOS-config)
 [![Flake check](https://img.shields.io/github/actions/workflow/status/first-uninteresting-username/NixOS-config/flake-check.yaml?label=flake+check&logo=nixos&logoColor=5277C3)](https://github.com/first-uninteresting-username/NixOS-config/actions/workflows/flake-check.yaml)
-[![Docs](https://img.shields.io/github/actions/workflow/status/first-uninteresting-username/NixOS-config/zensical.yaml?label=docs&logo=readthedocs&logoColor=white)](https://first-uninteresting-username.github.io/NixOS-config/)
+[![Docs](https://img.shields.io/github/actions/workflow/status/first-uninteresting-username/NixOS-config/docs.yaml?label=docs&logo=readthedocs&logoColor=white)](https://first-uninteresting-username.github.io/NixOS-config/)
 [![Release](https://img.shields.io/github/v/release/first-uninteresting-username/NixOS-config?logo=github)](https://github.com/first-uninteresting-username/NixOS-config/releases)
 [![License](https://img.shields.io/github/license/first-uninteresting-username/NixOS-config?logo=gnu)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/first-uninteresting-username/NixOS-config?logo=github)](https://github.com/first-uninteresting-username/NixOS-config/issues)
@@ -82,9 +82,9 @@ For rebuilding, deploying, and using parts of this flake, see [rebuild and deplo
 ## Documentation
 
 Start with the [documentation index](docs/index.md); agents start with [AGENTS.md](AGENTS.md).
-Zensical builds the [repository documentation](https://first-uninteresting-username.github.io/NixOS-config/).
+Astro builds the [repository documentation](https://first-uninteresting-username.github.io/NixOS-config/).
 Every host also installs documentation for its selected modules, combined imperative steps,
-and the common-argument reference. Run `open-docs` for Lynx or open the host documentation
+and the common-argument reference. Run `open-docs` in a terminal or open the host documentation
 entry in the application menu. See [host documentation](docs/modules.md#read-host-documentation).
 
 ## Workspace overview

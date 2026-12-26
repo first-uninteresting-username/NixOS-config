@@ -49,9 +49,9 @@ mkModule {
   docs = ''
     The `agents` host ID enables this module. With secrets enabled, it adds the self-hosted
     Vikunja MCP server at `vikunjaMcpUrl` to the shared `programs.mcp.servers` as an optional
-    server named `vikunja`, so Claude Code and OpenCode can manage Vikunja projects and tasks.
-    The server is declared with `enabled = false`, so neither agent loads it by default; start a
-    session with `claude --mcp vikunja` or `opencode --mcp vikunja` to use it.
+    server named `vikunja`, so agents can manage Vikunja projects and tasks. The server is
+    declared with `enabled = false`, so no agent loads it by default; start a session with
+    `claude --mcp vikunja`, `opencode2 --mcp vikunja`, or `fx --mcp vikunja` to use it.
 
     sops-nix decrypts `VIKUNJA_API_TOKEN` to `vikunjaApiTokenPath`, and MCP clients send it as
     a bearer token: OpenCode through a `{file:}` reference, Claude Code through a
@@ -63,9 +63,9 @@ mkModule {
     it in sops:
 
     ```bash
-    sops-easy secrets/secrets.yaml
+    set-secret VIKUNJA_API_TOKEN
     ```
 
-    Add the token as `VIKUNJA_API_TOKEN`, then rebuild.
+    Merge the change to `main`, then rebuild.
   '';
 }
