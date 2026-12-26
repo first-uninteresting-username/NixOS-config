@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check rendered host documentation and the links between the repository's Markdown files.
 
-usage: check-docs HOSTS_JSON REPOSITORY
+usage: check-docs HOSTS_JSON REPOSITORY REPOSITORY_SITE
 HOSTS_JSON maps each host to its Markdown `source`, HTML `site`, and list of sops `secrets`.
 """
 
@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-# Written by module-docs-update and the documentation workflow, so the repository lacks it.
+# Generated when the documentation site builds, so the repository lacks it.
 GENERATED = {"module-reference.md"}
 UNPRIVILEGED_SOPS = re.compile(r"(?:^\s*|[|&;(`]\s*)sops-easy[ \t]+\S", re.MULTILINE)
 FENCE = re.compile(r"^\s*```.*?^\s*```\s*$", re.MULTILINE | re.DOTALL)
@@ -35,9 +35,33 @@ class Page(HTMLParser):
         self.links.extend(attrs[key] for key in ("href", "src") if attrs.get(key))
 
 
+def check_site(name, site):
+    site = site.resolve()
+    pages = {path.resolve(): Page(path) for path in site.rglob("*.html")}
+    linked = set()
+    for path, page in pages.items():
+        for link in page.links:
+            url = urlsplit(link)
+            if url.scheme or url.netloc:
+                continue
+            target = (path.parent / unquote(url.path)).resolve() if url.path else path
+            if target.is_dir():
+                target /= "index.html"
+            linked.add(target)
+            where = f"{name}: {path.relative_to(site)}: broken link {link}"
+            # A root-relative link works neither from disk nor below the prefix of GitHub Pages.
+            if url.path.startswith("/") or not target.exists():
+                errors.add(where)
+            elif url.fragment and target in pages and unquote(url.fragment) not in pages[target].ids:
+                errors.add(where)
+    for path in pages.keys() - linked:
+        errors.add(f"{name}: {path.relative_to(site)}: no page links here")
+    return pages
+
+
 def check_host(host, data):
     source, site = Path(data["source"]) / "docs", Path(data["site"])
-    pages = {path.resolve(): Page(path) for path in site.rglob("*.html")}
+    pages = check_site(host, site)
 
     steps = (source / "imperative-steps.md").read_text()
     for secret in data["secrets"]:
@@ -56,20 +80,8 @@ def check_host(host, data):
         if actual != expected:
             errors.add(
                 f"{module}: {expected} numbered lists render as {actual}; "
-                "indent code blocks inside list items by 4 spaces"
+                "indent code blocks inside list items"
             )
-
-    for path, page in pages.items():
-        for link in page.links:
-            url = urlsplit(link)
-            if url.scheme or url.netloc:
-                continue
-            target = (path.parent / unquote(url.path)).resolve() if url.path else path
-            where = f"{path.relative_to(site.resolve())}: broken link {link}"
-            if not target.exists():
-                errors.add(where)
-            elif url.fragment and target in pages and unquote(url.fragment) not in pages[target].ids:
-                errors.add(where)
 
 
 def check_repository(root):
@@ -88,6 +100,7 @@ def check_repository(root):
 for name, host_data in json.loads(Path(sys.argv[1]).read_text()).items():
     check_host(name, host_data)
 check_repository(Path(sys.argv[2]))
+check_site("published site", Path(sys.argv[3]))
 for error in sorted(errors):
     print(f"error: {error}", file=sys.stderr)
 sys.exit(bool(errors))

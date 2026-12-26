@@ -147,7 +147,7 @@ imperativeSteps = {role, userName}:
 
 Every sops secret that a host declares needs an imperative step that names it, normally with
 `set-secret <name>`. Write `<host>` for the host name in a per-host entry. Indent code blocks
-inside numbered lists by 4 spaces, or the numbering restarts. The `module-docs` check enforces
+inside numbered lists to match the item text, or the numbering restarts. The `module-docs` check enforces
 these rules and rejects broken links.
 
 Use `role` guards for instructions that only apply to one host role. Only arguments used
