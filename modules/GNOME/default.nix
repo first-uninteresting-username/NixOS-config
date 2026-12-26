@@ -5,6 +5,19 @@
 mkModule {
   name = "GNOME";
   ids = ["GNOME" "terminal-emulator"];
+  docs = ''
+    Runs the GNOME desktop with GDM. The host also needs the `terminal-emulator` ID, and usually
+    `wayland`, `stylix`, and `home-manager`.
+
+    Nix declares the settings, keybinds, and extensions through dconf. A declared setting changed
+    in the GNOME settings returns to its declared value at the next activation; other settings
+    keep the values chosen there. See the
+    [keybinds](https://first-uninteresting-username.github.io/NixOS-config/keybinds/).
+
+    The dock, tiling, clipboard history, blur, system monitor, and phone connection come from GNOME
+    Shell extensions. Gradia takes screenshots on `screenshotBinding`, and its text recognition
+    supports only English. Super + Space opens Hexecute, which starts programs from drawn gestures.
+  '';
   state = {
     nixos.directories = [
       "/var/lib/gdm"

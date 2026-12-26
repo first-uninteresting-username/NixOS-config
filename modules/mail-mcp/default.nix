@@ -72,14 +72,11 @@ mkModule {
     the password stays out of the Nix store. Without secrets, the server is not configured.
   '';
   imperativeSteps = ''
-    Create the mailbox on the mail server, then store its password in sops. Run this in
-    Bash from the repository root:
+    Create the mailbox on the mail server, then store its password in sops. Run this inside
+    a checkout of the repository:
 
     ```bash
-    read -rsp 'Password: ' value
-    printf %s "$value" | jq -Rs . \
-      | run0 sops-easy set --value-stdin secrets/secrets.yaml '["MAIL_AGENT_PASSWORD"]'
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret MAIL_AGENT_PASSWORD
     ```
 
     Merge the change to `main`, then rebuild.

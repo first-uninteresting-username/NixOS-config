@@ -3,6 +3,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 {mkModule, ...}: let
   providerDir = ./_providers;
+  # Each _providers/<id>.json holds an OpenCode `providers.<id>` entry. The extra
+  # `apiKeySecret` field names the sops secret that holds the provider's API key, and the
+  # extra `modelFilter` field is a regex the sync tool applies to model IDs.
+  providers = builtins.listToAttrs (map (file: {
+      name = builtins.replaceStrings [".json"] [""] file;
+      value = builtins.fromJSON (builtins.readFile (providerDir + "/${file}"));
+    }) (builtins.filter (f: builtins.match ".*\\.json" f != null)
+      # Git does not track empty directories, so the directory may be absent.
+      (builtins.attrNames (
+        if builtins.pathExists providerDir
+        then builtins.readDir providerDir
+        else {}
+      ))));
+  withSecret = provider: provider ? apiKeySecret;
 in
   mkModule {
     name = "opencode-providers";
@@ -10,21 +24,7 @@ in
     module = {
       opencodeProviderSecretDir ? "/run/secrets/opencode-providers",
     }: let
-      # Each _providers/<id>.json holds an OpenCode `providers.<id>` entry. The extra
-      # `apiKeySecret` field names the sops secret that holds the provider's API key, and the
-      # extra `modelFilter` field is a regex the sync tool applies to model IDs.
-      providers = builtins.listToAttrs (map (file: {
-          name = builtins.replaceStrings [".json"] [""] file;
-          value = builtins.fromJSON (builtins.readFile (providerDir + "/${file}"));
-        }) (builtins.filter (f: builtins.match ".*\\.json" f != null)
-          # Git does not track empty directories, so the directory may be absent.
-          (builtins.attrNames (
-            if builtins.pathExists providerDir
-            then builtins.readDir providerDir
-            else {}
-          ))));
       secretPath = provider: "${opencodeProviderSecretDir}/${provider.apiKeySecret}";
-      withSecret = provider: provider ? apiKeySecret;
     in {
       nixos = {
         lib,
@@ -141,7 +141,14 @@ in
       A model entry can set `limit.context` and `limit.output`. Set `limit.output` when the
       provider caps output tokens below OpenCode's default; otherwise every request fails.
     '';
-    imperativeSteps = ''
+    imperativeSteps = {lib}: ''
+      ### Store the provider keys
+
+      The declared providers read these secrets. Store each with `set-secret <name>`:
+
+      ${lib.concatStringsSep "\n" (lib.mapAttrsToList (id: provider: "- `${provider.apiKeySecret}` for `${id}`")
+          (lib.filterAttrs (_: withSecret) providers))}
+
       ### Add a provider
 
       These steps work for any OpenAI-compatible endpoint. Run them in Bash from the
@@ -164,10 +171,7 @@ in
           history and process listings:
 
           ```bash
-          read -rsp 'API key: ' key
-          printf %s "$key" | jq -Rs . \
-            | run0 sops-easy set --value-stdin secrets/secrets.yaml '["EXAMPLE_API_KEY"]'
-          run0 chown "$USER": secrets/secrets.yaml
+          set-secret EXAMPLE_API_KEY
           ```
 
       3. Fill `models` from the provider's `/models` endpoint. Before the first rebuild the

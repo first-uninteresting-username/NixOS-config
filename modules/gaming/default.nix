@@ -5,6 +5,18 @@
 mkModule {
   name = "gaming";
   ids = ["gaming"];
+  docs = ''
+    Installs Steam, Lutris, Heroic, Prism Launcher, Luanti, and ProtonPlus, which manages Proton
+    versions. Their settings and libraries persist when preservation is enabled.
+
+    Steam runs with [nix-crab](https://github.com/ItszFinn/nix-crab): the slsteam-moon fork of
+    SLSsteam, and LuaTools in the Lumen user service `nix-crab-lumen`. Lumen talks to Steam through
+    its remote debugging endpoint, which the module turns on. The CloudRedirect hook is disabled
+    system-wide, because it does not support the 64-bit Steam client yet. `nix-crab-status` shows
+    what is active.
+
+    The `slsteam-moon` package exports the hook that the Steam wrapper loads.
+  '';
   state = {
     home.directories = [
       ".config/lutris"

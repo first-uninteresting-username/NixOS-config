@@ -8,6 +8,19 @@
 mkModule {
   name = "beszel-agent";
   ids = ["beszel-agent"];
+  imperativeSteps = {secretsEnable}:
+    if !secretsEnable
+    then null
+    else ''
+      In the Beszel hub, open **Settings > Tokens & Fingerprints**, enable the universal token, and
+      make it permanent. Store it, merge the change to `main`, then rebuild:
+
+      ```bash
+      set-secret BESZEL_AGENT_TOKEN
+      ```
+
+      The host then appears in the hub under its host name.
+    '';
   module = {
     beszelHubUrl ? "https://beszel.iameasytoremember.com",
     beszelHubKey ? "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIITMRPbMnPz1+nFGnGllybpDX3kQIpf8BWaSLr12tkSQ",

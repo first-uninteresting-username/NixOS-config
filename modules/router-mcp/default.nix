@@ -79,14 +79,11 @@ mkModule {
     never sent to another network's gateway at the same address.
   '';
   imperativeSteps = ''
-    With secrets enabled, store the router's admin password in sops. Run this in Bash from
-    the repository root:
+    With secrets enabled, store the router's admin password in sops. Run this inside a
+    checkout of the repository:
 
     ```bash
-    read -rsp 'Password: ' value
-    printf %s "$value" | jq -Rs . \
-      | run0 sops-easy set --value-stdin secrets/secrets.yaml '["ROUTER_ADMIN_PASSWORD"]'
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret ROUTER_ADMIN_PASSWORD
     ```
 
     Merge the change to `main`, then rebuild.

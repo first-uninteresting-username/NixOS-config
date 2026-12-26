@@ -186,11 +186,10 @@ mkModule {
     ```bash
     orchard auth login
     orchard auth token create --name nixos-config --scope exec
-    run0 sops-easy secrets/secrets.yaml
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret ORCHARD_API_TOKEN
     ```
 
-    Add the printed `orch_…` value as `ORCHARD_API_TOKEN`, merge the change to `main`, then
+    Merge the change to `main`, then
     rebuild. After the rebuild, `orchard auth logout` removes the browser login, and the CLI
     uses the sops token.
 

@@ -106,11 +106,10 @@ mkModule {
     With secrets enabled, create a Vercel AI Gateway API key and store it in sops:
 
     ```bash
-    run0 sops-easy secrets/secrets.yaml
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret AI_GATEWAY_API_KEY
     ```
 
-    Add the key as `AI_GATEWAY_API_KEY`, merge the change to `main`, then rebuild. Without
+    Merge the change to `main`, then rebuild. Without
     secrets, run `fx login` instead.
 
     Turn off OpenCode 2 session tabs by adding this key to the object in

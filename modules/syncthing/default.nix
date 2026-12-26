@@ -132,9 +132,7 @@ mkModule {
     ```bash
     d=$(mktemp -d) && syncthing generate --home="$d"
     cp "$d/cert.pem" modules/syncthing/_certs/<host>.pem
-    jq -Rs . "$d/key.pem" \
-      | run0 sops-easy set --value-stdin secrets/secrets.yaml '["syncthing"]["keys"]["<host>"]'
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret --file "$d/key.pem" syncthing/keys/<host>
     rm -r "$d"
     ```
 
@@ -147,5 +145,7 @@ mkModule {
     ```
 
     Run these in the Orchard pod as the `abc` user (`s6-setuidgid abc`).
+
+    All hosts share one web UI password. To change it, run `set-secret syncthing/gui_password`.
   '';
 }

@@ -65,12 +65,10 @@ mkModule {
       | jq -r '.[] | select(.name == "nixi") | .id')" --reusable --expiration 8760h
     ```
 
-    Store it in sops as `HEADSCALE_PREAUTH_KEY` from the repository root, then merge the change
-    to `main`:
+    Store it in sops, then merge the change to `main`:
 
     ```bash
-    run0 sops-easy secrets/secrets.yaml
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret HEADSCALE_PREAUTH_KEY
     ```
 
     The key only matters for new or reinstalled hosts; rotate it before it expires.

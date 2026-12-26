@@ -148,5 +148,8 @@ mkModule {
     ```
 
     Open the printed `http://127.0.0.1:3773/pair#token=...` link in a local browser.
+
+    The sign-in expiry notifications need the ntfy access token. If sops does not hold it yet,
+    create one on the ntfy server and store it with `set-secret NTFY_TOKEN`.
   '';
 }
