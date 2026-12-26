@@ -107,8 +107,13 @@
       else lib.concatStringsSep "\n\n" (lib.mapAttrsToList (moduleName: page: "## ${moduleName}\n\n${page.imperativeSteps}") instructions)
     }
   '';
+  copyFarm = farmName: entries:
+    pkgs.runCommand farmName {} ''
+      cp -rL ${pkgs.linkFarm farmName entries} "$out"
+    '';
   # Keep Markdown sources separately buildable from the rendered local-file site.
-  source = pkgs.linkFarm "${name}-documentation-source" ([
+  # Glow resolves symlinks and would list the pages by store path, so these are real files.
+  source = copyFarm "${name}-documentation-source" ([
       {
         name = "docs/index.md";
         path = index;
@@ -167,8 +172,24 @@
   indexPath = "${site}/share/doc/${name}/index.html";
   openDocs = pkgs.writeShellApplication {
     name = "open-docs";
+    runtimeInputs = [pkgs.glow];
     text = ''
-      exec ${lib.getExe pkgs.lynx} "$@" ${lib.escapeShellArg indexPath}
+      cd ${source}/docs
+      if [ $# -eq 0 ]; then
+        exec glow .
+      fi
+      for file in "$1.md" "modules/$1.md"; do
+        if [ -f "$file" ]; then
+          if [ -t 1 ]; then
+            exec glow --tui "$file"
+          fi
+          exec cat "$file"
+        fi
+      done
+      echo "usage: open-docs [PAGE]" >&2
+      echo "PAGE is index, imperative-steps, state, module-reference, or a module with a page:" >&2
+      (cd modules 2>/dev/null && printf '  %s\n' *.md | sed 's/\.md$//') >&2 || true
+      exit 2
     '';
   };
   desktop = pkgs.makeDesktopItem {

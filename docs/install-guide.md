@@ -58,6 +58,6 @@ Without LUKS, omit `--disk-encryption-keys`. Without secrets, omit `--extra-file
 
 ## Finish
 
-1. Log in and run `open-docs`. Complete the steps on its imperative-steps page.
+1. Log in, run `open-docs imperative-steps`, and complete the steps.
 2. Regenerate the hardware report if it came from another machine; see
    [host-specific configuration](host-creation-guide.md#add-host-specific-configuration).

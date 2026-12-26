@@ -138,10 +138,11 @@ module maps the collected state to `/persist` when `preservationEnable` is true.
 
 ## Host documentation
 
-Every constructed host automatically installs its documentation package. `open-docs` opens
-the local HTML in Lynx, even in a graphical session. It accepts Lynx flags, for example
-`open-docs -dump`. The application menu's host documentation entry uses `xdg-open` to open
-the same site in a graphical browser. Neither entry point executes imperative steps.
+Every constructed host automatically installs its documentation package. `open-docs` lists
+the Markdown pages in Glow, where `/` filters the list. `open-docs <page>` opens one page, for
+example `open-docs imperative-steps` or `open-docs git`, and prints its Markdown when the output
+is not a terminal. The application menu's host documentation entry uses `xdg-open` to open
+the HTML site in a graphical browser. Neither entry point executes imperative steps.
 
 The host result exposes `documentation.source`, `documentation.site`, `documentation.openDocs`,
 `documentation.desktop`, and `documentation.package` derivations. For example:

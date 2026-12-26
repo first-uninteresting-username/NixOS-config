@@ -84,7 +84,7 @@ For rebuilding, deploying, and using parts of this flake, see [rebuild and deplo
 Start with the [documentation index](docs/index.md); agents start with [AGENTS.md](AGENTS.md).
 Astro builds the [repository documentation](https://first-uninteresting-username.github.io/NixOS-config/).
 Every host also installs documentation for its selected modules, combined imperative steps,
-and the common-argument reference. Run `open-docs` for Lynx or open the host documentation
+and the common-argument reference. Run `open-docs` in a terminal or open the host documentation
 entry in the application menu. See [host documentation](docs/modules.md#read-host-documentation).
 
 ## Workspace overview

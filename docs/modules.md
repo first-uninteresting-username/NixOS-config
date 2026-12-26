@@ -127,9 +127,9 @@ base and head revisions: a change inside a module directory triggers that module
 
 ## Read host documentation
 
-Every host automatically installs its own static HTML documentation. Run `open-docs` to
-read it in Lynx, or use the host documentation entry in the application menu to open it
-in a graphical browser. Both entry points work with local files and do not require a server.
+Every host automatically installs its own documentation. Run `open-docs` to browse the
+Markdown pages in the terminal, or `open-docs <page>` to open one. The host documentation entry
+in the application menu opens the same pages as HTML in a graphical browser. Both entry points work with local files and do not require a server.
 
 The site includes pages for selected modules supplying `docs` or `imperativeSteps`, a
 combined imperative-steps page sorted by module name, a State page listing declared state
