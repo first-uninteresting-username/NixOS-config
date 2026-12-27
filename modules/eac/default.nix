@@ -31,16 +31,16 @@ mkModule {
         inherit (pin) hash;
       }) {
       kernel = {
-        file = "linux-cachyos-eac-7.3.7-3-x86_64.pkg.tar.zst";
-        hash = "sha256-HwFpVfMGTW0ui8KSYP62ps7hXAXOqGVqk1t1kNNNTMM=";
+        file = "linux-cachyos-eac-7.3.9-1-x86_64.pkg.tar.zst";
+        hash = "sha256-JaghjkGuXOTRzRzD6GvsHj2mEIbxEf8udTNBuUBxjHs=";
       };
       headers = {
-        file = "linux-cachyos-eac-headers-7.3.7-3-x86_64.pkg.tar.zst";
-        hash = "sha256-ti47O9YNXcJ2No9Z6FB6GKnHRYm3Id+Hf8iPH+nbyF8=";
+        file = "linux-cachyos-eac-headers-7.3.9-1-x86_64.pkg.tar.zst";
+        hash = "sha256-Ox0HmJlqeC9ym6cBy+F0kgIYy1oE5ZSG8ouDdy/Uvow=";
       };
       systemdBoot = {
-        file = "systemd-boot-cachyos-signed-262.2_1-1-x86_64.pkg.tar.zst";
-        hash = "sha256-VVOov5qZydkkFEFOmRT7A1YIrr8AnDea8NNnJXqt/KY=";
+        file = "systemd-boot-cachyos-signed-263_1-1-x86_64.pkg.tar.zst";
+        hash = "sha256-KBh93vyXQdOQ/HLkceLXDz0mv6l9pv5kT6Kzr1iNZLE=";
       };
       signingKey = {
         file = "cachyos-eac-signing-key-1-2-any.pkg.tar.zst";
