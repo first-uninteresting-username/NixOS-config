@@ -14,8 +14,6 @@ mkModule {
       ".config/containers"
       ".local/share/distrobox"
       ".local/share/applications/"
-      ".lima"
-      ".cache/lima"
     ];
   };
   module = _: {
@@ -28,14 +26,7 @@ mkModule {
         };
       };
     };
-    home = {
-      pkgs,
-      config,
-      ...
-    }: {
-      home.packages = with pkgs; [
-        lima
-      ];
+    home = {config, ...}: {
       programs = {
         distrobox = {
           enable = true;
