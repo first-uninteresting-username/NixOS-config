@@ -7,6 +7,7 @@ area you touch; the pages hold rules that this file does not repeat.
 | --- | --- |
 | Touch anything in `modules/` or `arguments/` | [docs/modules.md](docs/modules.md) |
 | Touch `lib/modules/`, or need constructor and argument-binding details | [lib/modules/README.md](lib/modules/README.md) |
+| Add a package that can be themed | [Theme a new application](docs/modules.md#theme-a-new-application) |
 | Add or change a host | [docs/host-creation-guide.md](docs/host-creation-guide.md) |
 | Install a host | [docs/install-guide.md](docs/install-guide.md) |
 | Add, change, or read a secret | [docs/secrets.md](docs/secrets.md) |
