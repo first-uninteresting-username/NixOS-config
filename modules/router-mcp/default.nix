@@ -59,8 +59,8 @@ mkModule {
     Hosts with both the `agents` and `router` host IDs get a local stdio MCP server for the
     home router's web interface, named `router` in the shared `programs.mcp.servers`. It
     opens no network port: the agent starts it, and it talks only to `routerUrl` on the LAN.
-    It is declared with `enabled = false`, so neither agent loads it by default; start a
-    session with `claude --mcp router` or `opencode --mcp router` to use it.
+    It is declared with `enabled = false`, so no agent loads it by default; start a
+    session with `claude --mcp router`, `opencode2 --mcp router`, or `fx --mcp router` to use it.
 
     Read tools report the router's status, LAN devices, Wi-Fi networks and clients, port
     forwards, and whether its admin interface is reachable from the internet. The only write
@@ -79,10 +79,16 @@ mkModule {
     never sent to another network's gateway at the same address.
   '';
   imperativeSteps = ''
-    With secrets enabled, store the router's admin password in sops:
+    With secrets enabled, store the router's admin password in sops. Run this in Bash from
+    the repository root:
 
     ```bash
-    sops-easy set secrets/secrets.yaml '["ROUTER_ADMIN_PASSWORD"]' '"<password>"'
+    read -rsp 'Password: ' value
+    printf %s "$value" | jq -Rs . \
+      | run0 sops-easy set --value-stdin secrets/secrets.yaml '["ROUTER_ADMIN_PASSWORD"]'
+    run0 chown "$USER": secrets/secrets.yaml
     ```
+
+    Merge the change to `main`, then rebuild.
   '';
 }

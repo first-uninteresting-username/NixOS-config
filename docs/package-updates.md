@@ -16,7 +16,7 @@ nix run .#update-packages
 Pass export names to update only some packages:
 
 ```bash
-nix run .#update-packages -- orchard-cli karakeep-mcp
+nix run .#update-packages -- orchard-cli hocket
 ```
 
 The runner edits the package sources in place; review, build, and commit the result

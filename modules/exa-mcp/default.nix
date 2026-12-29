@@ -76,9 +76,10 @@ mkModule {
     in sops:
 
     ```bash
-    sops-easy secrets/secrets.yaml
+    run0 sops-easy secrets/secrets.yaml
+    run0 chown "$USER": secrets/secrets.yaml
     ```
 
-    Add the key as `EXA_API_KEY`, then rebuild.
+    Add the key as `EXA_API_KEY`, merge the change to `main`, then rebuild.
   '';
 }

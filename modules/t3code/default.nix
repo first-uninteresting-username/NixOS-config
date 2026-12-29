@@ -139,10 +139,11 @@ mkModule {
     `t3codeNtfyTokenPath` for it.
   '';
   imperativeSteps = ''
-    Forward the server port over SSH, then mint a one-time pairing link on the host:
+    Forward the server port over SSH, then mint a one-time pairing link in that SSH session.
+    Hosts with the `ssh-server` module listen on port 6767:
 
     ```bash
-    ssh -L 3773:localhost:3773 <host>
+    ssh -p 6767 -L 3773:localhost:3773 <host>
     t3 pair --base-dir ~/.t3
     ```
 

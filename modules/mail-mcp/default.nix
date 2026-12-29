@@ -56,8 +56,9 @@ mkModule {
   docs = ''
     The `agents` host ID adds a local stdio MCP server for the agent's own mailbox, named
     `mail` in the shared `programs.mcp.servers`. It is declared with `enabled = false`, so
-    neither agent loads it by default; start a session with `claude --mcp mail` or
-    `opencode --mcp mail` to use it.
+    no agent loads it by default; start a session with `claude --mcp mail`,
+    `opencode2 --mcp mail`, or
+    `fx --mcp mail` to use it.
 
     The server speaks JMAP to the mail server at `mailJmapSessionUrl` and logs in as
     `mailUser`. Read tools list folders, search mail and read one message, with HTML turned
@@ -71,10 +72,16 @@ mkModule {
     the password stays out of the Nix store. Without secrets, the server is not configured.
   '';
   imperativeSteps = ''
-    Create the mailbox on the mail server, then store its password in sops:
+    Create the mailbox on the mail server, then store its password in sops. Run this in
+    Bash from the repository root:
 
     ```bash
-    sops-easy set secrets/secrets.yaml '["MAIL_AGENT_PASSWORD"]' '"<password>"'
+    read -rsp 'Password: ' value
+    printf %s "$value" | jq -Rs . \
+      | run0 sops-easy set --value-stdin secrets/secrets.yaml '["MAIL_AGENT_PASSWORD"]'
+    run0 chown "$USER": secrets/secrets.yaml
     ```
+
+    Merge the change to `main`, then rebuild.
   '';
 }

@@ -364,7 +364,7 @@ mkModule {
     with these changes: CachyOS's kernel without locally built modules, lockdown in
     integrity mode, the IOMMU on without passthrough, enforced module signatures, kexec
     disabled, the BPF LSM, and Epic's Easy Anti-Cheat service. Modules that CachyOS's kernel
-    does not ship, such as Waydroid's `binder_linux`, stay unloaded there.
+    does not ship stay unloaded there.
 
     After each boot loader install, `eac-boot` copies the kernel, initrd, and systemd-boot to
     `EFI/nixos-eac` on the ESP and writes a `loader/entries/nixos-eac-*.conf` entry. It does so

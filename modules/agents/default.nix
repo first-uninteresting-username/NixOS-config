@@ -7,7 +7,9 @@ mkModule {
   ids = ["agents"];
   docs = ''
     Installs Claude Desktop, Claude Code, OpenCode, and fx, and preserves their local
-    configuration. Claude Code, OpenCode, and fx started from a terminal outside a directory
+    configuration. The OpenCode command is `opencode2`.
+
+    Claude Code, OpenCode, and fx started from a terminal outside a directory
     tree containing an `AGENTS.md` open in `~/Agents` instead, whatever other arguments are
     given, including prompts and subcommands. Pass `--here` to any of these commands to stay
     in the current directory, for example with a relative OpenCode directory argument. Claude
@@ -16,7 +18,7 @@ mkModule {
     All three agents load the MCP servers that other modules declare in `programs.mcp.servers`.
     A server declared with `enabled = false` is optional: no agent loads it unless the
     session names it with the wrapper-only `--mcp` flag, for example `claude --mcp rea`,
-    `fx --mcp rea`, or `opencode --mcp rea,other run "…"`. The flag takes comma-separated
+    `fx --mcp rea`, or `opencode2 --mcp rea,other run "…"`. The flag takes comma-separated
     names, can be repeated, and also accepts `--mcp=name`; `--mcp` alone lists the optional
     servers. `mcp-list` lists every MCP server declared in Nix: whether it loads by default or
     only with `--mcp`, which agents receive it, and its URL or command. Claude Code gets each
@@ -104,12 +106,15 @@ mkModule {
     With secrets enabled, create a Vercel AI Gateway API key and store it in sops:
 
     ```bash
-    sops-easy secrets/secrets.yaml
+    run0 sops-easy secrets/secrets.yaml
+    run0 chown "$USER": secrets/secrets.yaml
     ```
 
-    Add the key as `AI_GATEWAY_API_KEY`, then rebuild. Without secrets, run `fx login` instead.
+    Add the key as `AI_GATEWAY_API_KEY`, merge the change to `main`, then rebuild. Without
+    secrets, run `fx login` instead.
 
-    Turn off OpenCode 2 session tabs by adding this to `~/.config/opencode/cli.json`:
+    Turn off OpenCode 2 session tabs by adding this key to the object in
+    `~/.config/opencode/cli.json`:
 
     ```json
     "tabs": {

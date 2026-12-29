@@ -15,7 +15,8 @@ run0 chown "$USER": secrets/secrets.yaml
 ```
 
 To set one entry without opening an editor, pass its value as a JSON string on standard input.
-The value then stays out of shell history and process listings:
+The value then stays out of shell history and process listings. Run this in Bash, because Fish's
+`read` takes other flags:
 
 ```bash
 read -rsp 'Value: ' value
