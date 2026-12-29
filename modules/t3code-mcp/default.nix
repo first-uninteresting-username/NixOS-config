@@ -82,7 +82,7 @@ mkModule {
     ```
 
     It mints a two-minute pairing code on the host over SSH, approves a full-access client
-    with it, and writes the token to `secrets/secrets.yaml` through `run0 sops-easy`. Merge
+    with it, and stores the token in sops as `T3_MCP_TOKEN`. Merge
     the secret to `main` and rebuild the agent hosts.
 
     To revoke an old token, find its session ID on the T3 Code host and revoke it there:

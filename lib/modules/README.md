@@ -138,10 +138,11 @@ module maps the collected state to `/persist` when `preservationEnable` is true.
 
 ## Host documentation
 
-Every constructed host automatically installs its documentation package. `open-docs` opens
-the local HTML in Lynx, even in a graphical session. It accepts Lynx flags, for example
-`open-docs -dump`. The application menu's host documentation entry uses `xdg-open` to open
-the same site in a graphical browser. Neither entry point executes imperative steps.
+Every constructed host automatically installs its documentation package. `open-docs` lists
+the Markdown pages in Glow, where `/` filters the list. `open-docs <page>` opens one page, for
+example `open-docs imperative-steps` or `open-docs git`, and prints its Markdown when the output
+is not a terminal. The application menu's host documentation entry uses `xdg-open` to open
+the HTML site in a graphical browser. Neither entry point executes imperative steps.
 
 The host result exposes `documentation.source`, `documentation.site`, `documentation.openDocs`,
 `documentation.desktop`, and `documentation.package` derivations. For example:
@@ -151,17 +152,21 @@ nix build .#nixosConfigurations.armin.documentation.package
 ./result/bin/open-docs
 ```
 
-Zensical builds static HTML with relative file links and bundled assets; no web server is
-required. Worker-based search is disabled for local-file access; use the page navigation
-and the browser's find command. When the host enables Stylix, the site uses its base16
-colors, polarity, and sans-serif and monospace fonts; otherwise it follows the browser's
-light/dark preference and provides a theme toggle. A NixOS snowflake in the theme's accent
-colors (NixOS blues without Stylix) supplies the header logo, favicon, and desktop entry
-icon. Each module with content gets a page, and the site includes
-a combined imperative-steps page sorted by module name and the common-argument reference.
-Missing, null, empty, and whitespace-only content is omitted. Selection uses host IDs,
-including selected NixOS-only modules on standalone Home Manager hosts. A State page lists
-the host's collected state by module, read from the evaluated configuration.
+`site.nix` renders the Markdown with the Astro project in `_site`. Every link is relative and
+the styles are inlined, so the pages open from disk without a web server. The sites have no
+search; use the page navigation and the browser's find command. When the host enables Stylix,
+the site uses its base16 colors, polarity, and sans-serif and monospace fonts; otherwise it
+follows the browser's light or dark preference. The published documentation uses the same
+project with victim's theme; build it with `nix build .#module-docs-site`. To update the npm
+dependencies, run `npm update --package-lock-only` in `lib/modules/_site`; Nix reads the hashes
+from the lock file.
+
+A NixOS snowflake in the theme's accent colors (NixOS blues without Stylix) supplies the
+header logo, favicon, and desktop entry icon. Each module with content gets a page, and the
+site includes a combined imperative-steps page sorted by module name and the common-argument
+reference. Missing, null, empty, and whitespace-only content is omitted. Selection uses host
+IDs, including selected NixOS-only modules on standalone Home Manager hosts. A State page
+lists the host's collected state by module, read from the evaluated configuration.
 
 `docs` and `imperativeSteps` each accept Markdown text, null, or a function returning either.
 Functions request named host arguments and library context explicitly, using the same

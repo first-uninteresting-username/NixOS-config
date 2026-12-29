@@ -19,6 +19,17 @@ mkModule {
     needs wakatime-cli 2.27.1 or later, so evaluation fails if nixpkgs ships an older release.
   '';
   # Exported so CI builds the overlaid release (and runs its tests) whenever this module changes.
+  imperativeSteps = {secretsEnable}:
+    if !secretsEnable
+    then null
+    else ''
+      Copy the API key from the settings at <https://hackatime.hackclub.com> and store it. Merge the
+      change to `main`, then rebuild:
+
+      ```bash
+      set-secret wakatime_api_key
+      ```
+    '';
   packages = {pkgs, ...}: {default = import ./_package.nix pkgs;};
   checks = {
     pkgs,

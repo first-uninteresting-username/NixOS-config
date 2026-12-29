@@ -60,10 +60,9 @@ mkModule {
     With secrets enabled, store the server's `MCP_API_KEY` in sops:
 
     ```bash
-    run0 sops-easy secrets/secrets.yaml
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret MEMORY_MCP_API_KEY
     ```
 
-    Add it as `MEMORY_MCP_API_KEY`, merge the change to `main`, then rebuild.
+    Merge the change to `main`, then rebuild.
   '';
 }

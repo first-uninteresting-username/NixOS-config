@@ -53,7 +53,7 @@ secrets, Git uses a local identity, SSH uses keys supplied by the user, and Netw
 accepts manually configured connections. ISO hosts keep their public user credentials.
 Set `preservationEnable` only with a suitable `/persist` filesystem.
 
-[Edit encrypted secrets](secrets.md) with `sops-easy`. List the entries that the host's modules
+[Store encrypted secrets](secrets.md) with `set-secret`. List the entries that the host's modules
 read, then add the missing ones to `secrets/secrets.yaml`:
 
 ```bash
@@ -61,10 +61,12 @@ nix eval --json .#nixosConfigurations.<name>.config.sops.secrets --apply builtin
 ```
 
 Entries ending in the host name are specific to it, such as `sudo_password/<name>`,
-`ssh_keys/private/<name>`, and `host_keys/private/<name>`. Generate the password hash with:
+`ssh_keys/private/<name>`, and `host_keys/private/<name>`. The imperative steps of each module
+explain how to create its entries. Build and open them before the installation:
 
 ```bash
-mkpasswd -m yescrypt
+nix build .#nixosConfigurations.<name>.documentation.package
+./result/bin/open-docs
 ```
 
 The host decrypts secrets with its own age identity. Create one outside the repository, and keep

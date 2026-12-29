@@ -5,6 +5,17 @@
 mkModule {
   name = "host-armin";
   ids = ["host-armin"];
+  imperativeSteps = ''
+    Enroll a fingerprint for the login screen, `sudo`, and the lock screen, then test it:
+
+    ```bash
+    fprintd-enroll
+    fprintd-verify
+    ```
+
+    The password still works when no finger is recognized. Enrolled fingerprints persist across
+    reboots.
+  '';
   state = {
     nixos.directories = [
       "/var/lib/fprint"

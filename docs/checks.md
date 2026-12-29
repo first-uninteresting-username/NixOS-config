@@ -21,11 +21,16 @@ standalone Home Manager fixture. It catches accidental sops dependencies and she
 scripts that still read managed tokens when secrets are disabled. It does not decrypt
 production secrets or execute VM tests.
 
+The `module-docs` check renders the documentation of every host. It fails when a declared secret
+has no imperative step, a numbered list restarts, a command runs `sops-easy` without root, or a
+local link in host documentation or the repository's Markdown files is broken. Like `lint`, it
+runs on every PR, because any module can break it. It does not fetch external links.
+
 ## CI tiers
 
 | Tier | Trigger | Work |
 | --- | --- | --- |
-| Basic validation | Every PR, pushes to main, and full runs | Reuse **Flake check** to build the `lint` check, run the module-library diagnostics and branch-policy tests, and evaluate `nix flake check --no-build --all-systems`. |
+| Basic validation | Every PR, pushes to main, and full runs | Reuse **Flake check** to build the `lint` and `module-docs` checks, run the module-library diagnostics and branch-policy tests, and evaluate `nix flake check --no-build --all-systems`. |
 | Non-ISO packages | Affected module directories in a PR; all on full runs | Build selected exported packages on their supported systems. Shared infrastructure changes select all non-ISO packages. |
 | Behavioral tests | Affected files in a PR; complete suite on full runs | Build selected runtime and module-library checks. Any `flake.lock` change selects the complete non-ISO suite. |
 | Installed hosts | `flake.lock` changes in a PR; full runs | Build armin, victim, and nisha. Hosts upgrade from main and lock updates merge automatically, so the builds gate the merge. |
@@ -110,7 +115,7 @@ with links to failed jobs. Test-selection matrices are retained as workflow arti
 ## Scope of the suite
 
 Checks cover repository-owned behavior. The suite does not test upstream service defaults,
-GNOME sessions, Wi-Fi profiles, printing discovery, generated documentation, or host option
+GNOME sessions, Wi-Fi profiles, printing discovery, or host option
 assignments. Linting, library diagnostics, branch-policy tests, and full flake evaluation run in
 basic validation on every run. The diagnostics (`lib/modules/tests/run.py`) evaluate invalid
 fixtures for both systems outside the sandbox, because a derivation cannot capture a Nix throw

@@ -65,10 +65,9 @@ mkModule {
     `POST /api/v1/auth/tokens`, and store it in sops:
 
     ```bash
-    run0 sops-easy secrets/secrets.yaml
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret MEMEITY_API_TOKEN
     ```
 
-    Add the token as `MEMEITY_API_TOKEN`, merge the change to `main`, then rebuild.
+    Merge the change to `main`, then rebuild.
   '';
 }

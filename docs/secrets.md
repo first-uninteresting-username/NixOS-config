@@ -6,22 +6,29 @@ confirmation from the maintainer.
 
 ## Edit secrets
 
-On installed hosts, only root can read the age identity. `sops-easy` runs sops with that identity,
-so run it through `run0` from the repository root. Return the file to your user afterwards:
+`set-secret` stores one value. Run it inside a checkout of the repository. It prompts for the
+value without showing it, so the value stays out of shell history and process listings:
+
+```bash
+set-secret EXAMPLE_API_KEY
+```
+
+A slash separates nested keys. To store a file such as a private key, pass `--file`. The command
+also reads a value from standard input:
+
+```bash
+set-secret --file ./key.pem syncthing/keys/<host>
+mkpasswd -m yescrypt | set-secret sudo_password/<host>
+```
+
+Hosts with `secretsEnable = true` install the command. Before a host has it, run
+`nix run .#secrets-set-secret -- <name>` from the checkout.
+
+Only root can read the age identity on installed hosts. `sops-easy` runs sops with that identity,
+so run it through `run0` to edit the whole file. Return the file to your user afterwards:
 
 ```bash
 run0 sops-easy secrets/secrets.yaml
-run0 chown "$USER": secrets/secrets.yaml
-```
-
-To set one entry without opening an editor, pass its value as a JSON string on standard input.
-The value then stays out of shell history and process listings. Run this in Bash, because Fish's
-`read` takes other flags:
-
-```bash
-read -rsp 'Value: ' value
-printf %s "$value" | jq -Rs . \
-  | run0 sops-easy set --value-stdin secrets/secrets.yaml '["EXAMPLE_API_KEY"]'
 run0 chown "$USER": secrets/secrets.yaml
 ```
 

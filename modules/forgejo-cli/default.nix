@@ -111,10 +111,9 @@ in
       access, and store it in sops:
 
       ```bash
-      run0 sops-easy secrets/secrets.yaml
-      run0 chown "$USER": secrets/secrets.yaml
+      set-secret forgejo_token
       ```
 
-      Add the token as `forgejo_token`, merge the change to `main`, then rebuild.
+      Merge the change to `main`, then rebuild.
     '';
   }

@@ -5,6 +5,17 @@
 mkModule {
   name = "networking-desktop";
   ids = ["networking-desktop"];
+  imperativeSteps = {secretsEnable}:
+    if !secretsEnable
+    then null
+    else ''
+      Store the password that the declared Wi-Fi networks share, merge the change to `main`, then
+      rebuild. Add other networks in the desktop's network settings:
+
+      ```bash
+      set-secret wifi_password
+      ```
+    '';
   state = {
     nixos.directories = [
       "/var/lib/bluetooth"

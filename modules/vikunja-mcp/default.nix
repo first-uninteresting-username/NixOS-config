@@ -63,10 +63,9 @@ mkModule {
     it in sops:
 
     ```bash
-    run0 sops-easy secrets/secrets.yaml
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret VIKUNJA_API_TOKEN
     ```
 
-    Add the token as `VIKUNJA_API_TOKEN`, merge the change to `main`, then rebuild.
+    Merge the change to `main`, then rebuild.
   '';
 }

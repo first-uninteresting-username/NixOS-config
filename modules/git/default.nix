@@ -5,6 +5,34 @@
 mkModule {
   name = "git";
   ids = ["git"];
+  docs = ''
+    Installs Git, the GitHub CLI `gh`, and Meld, which `git mergetool` opens. Pulls rebase, the
+    first push of a branch sets its upstream, and Git reuses recorded conflict resolutions.
+
+    With secrets enabled, commits carry the maintainer's identity and an SSH signature from
+    `~/.ssh/id_ed25519`. `gh` reads its token from `githubTokenPath` on each run, and Git uses `gh`
+    for GitHub credentials over HTTPS. `GH_TOKEN` or `GITHUB_TOKEN` in the environment takes
+    precedence. Without secrets, commits use a local placeholder identity and are not signed; run
+    `gh auth login` to sign in.
+  '';
+  imperativeSteps = {secretsEnable}:
+    if !secretsEnable
+    then null
+    else ''
+      Create a classic GitHub token at <https://github.com/settings/tokens/new> with the `repo`,
+      `read:org`, `gist`, and `workflow` scopes. Store it, merge the change to `main`, then rebuild:
+
+      ```bash
+      set-secret github_pat
+      ```
+
+      GitHub marks commits as verified only when it knows the signing key. Add the host's public key
+      at <https://github.com/settings/ssh/new> with the key type **Signing Key**:
+
+      ```bash
+      cat ~/.ssh/id_ed25519.pub
+      ```
+    '';
   state = {
     home.directories = [
       ".config/git"

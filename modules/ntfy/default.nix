@@ -155,13 +155,12 @@ mkModule {
     ntfy token add --label nixos-desktops <user>
     ```
 
-    Store it in sops from the repository root on a host:
+    Store the `tk_…` value in sops:
 
     ```bash
-    run0 sops-easy secrets/secrets.yaml
-    run0 chown "$USER": secrets/secrets.yaml
+    set-secret NTFY_TOKEN
     ```
 
-    Add the `tk_…` value as `NTFY_TOKEN`, merge the change to `main`, then rebuild.
+    Merge the change to `main`, then rebuild.
   '';
 }

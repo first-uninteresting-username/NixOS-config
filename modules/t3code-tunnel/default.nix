@@ -59,8 +59,8 @@ mkModule {
     nix run .#t3code-tunnel-setup -- t3.example.com nisha
     ```
 
-    It asks for the API token, creates or reuses the tunnel, and writes the tunnel token to
-    `secrets/secrets.yaml` through `sudo sops-easy`.
+    It asks for the API token, creates or reuses the tunnel, and stores the tunnel token in
+    sops as `cloudflared_t3code_token`.
     Commit the secret and deploy the host. The API token is not stored; revoke it afterwards.
 
     To pair a device, run `t3 pair --base-dir ~/.t3` on the host and replace the printed
