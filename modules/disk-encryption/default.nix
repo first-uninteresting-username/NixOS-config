@@ -77,21 +77,25 @@
       rewrites every block, and a failing disk or a damaged filesystem can lose data.
 
       1. Rebuild with this module selected and reboot once.
-      2. Boot an installation ISO, connect the charger, and run:
+      2. If Secure Boot is on, turn it off in the firmware settings, because the ISO is not signed.
+          Boot an installation ISO, connect the charger and the network, and run:
 
-         ```bash
-         sudo nix run github:first-uninteresting-username/NixOS-config#disk-encryption
-         ```
+          ```bash
+          sudo nix run github:first-uninteresting-username/NixOS-config#disk-encryption
+          ```
 
-      3. Enter the passphrase. Use your login password, so that the keyring opens with it too.
-      4. Reboot into the installed system and enter the passphrase.
+      3. Type `ENCRYPT` to confirm, then enter the passphrase. Use your login
+          password, so that the keyring opens with it too.
+      4. Reboot into the installed system and enter the passphrase. Turn Secure Boot on again if
+          you turned it off.
 
       The conversion survives an interruption: run the same command again to resume it.
       Save a header backup outside this disk afterwards; a damaged header makes the data
       unrecoverable:
 
       ```bash
-      run0 cryptsetup luksHeaderBackup /dev/disk/by-partlabel/disk-main-root --header-backup-file header.img
+      run0 cryptsetup luksHeaderBackup /dev/disk/by-partlabel/disk-main-root \
+        --header-backup-file /path/on/another/disk/header.img
       ```
     '';
   })

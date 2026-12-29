@@ -48,7 +48,7 @@ mkModule {
   docs = ''
     The `agents` host ID enables this module. With secrets enabled, it adds the self-hosted
     [mcp-memory-service](https://github.com/doobidoo/mcp-memory-service) at `memoryMcpUrl` to
-    the shared `programs.mcp.servers`, so Claude Code and OpenCode share one persistent,
+    the shared `programs.mcp.servers`, so Claude Code, OpenCode, and fx share one persistent,
     semantically searchable memory across machines.
 
     sops-nix decrypts `MEMORY_MCP_API_KEY` to `memoryApiKeyPath`, and MCP clients send it as a
@@ -60,9 +60,9 @@ mkModule {
     With secrets enabled, store the server's `MCP_API_KEY` in sops:
 
     ```bash
-    sops-easy secrets/secrets.yaml
+    set-secret MEMORY_MCP_API_KEY
     ```
 
-    Add it as `MEMORY_MCP_API_KEY`, then rebuild.
+    Merge the change to `main`, then rebuild.
   '';
 }

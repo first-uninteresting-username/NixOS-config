@@ -60,7 +60,7 @@ and report the blocker.
 | Change | Run |
 | --- | --- |
 | Any | `git diff --check` |
-| Markdown only | Check paths and links; no Nix build needed |
+| Markdown, or a module's `docs` or `imperativeSteps` | Build `.#checks.x86_64-linux.module-docs` |
 | Any Nix file | `alejandra <changed-files>`, `nix flake check --no-build`, and `nix build .#checks.x86_64-linux.lint` |
 | Package or check | Build `.#<package>` or `.#checks.<system>.<check>` |
 | Host, or a module with wide effects | `nixos-rebuild build --flake .#<host>` when practical |

@@ -27,7 +27,8 @@ mkModule {
     path's epoch mtime keeps a stale index forever. Activation keeps the index when the
     extensions are unchanged: on a launch that rebuilds the index, Gram 3.5.2 does not start
     extension language servers such as Hackatime for files restored from the last session.
-    `VISUAL` is `gram --wait`, and the **NixOS Config** launcher opens this repository in Gram.
+    `VISUAL` is `gram --wait`, and the **NixOS Config** launcher opens the checkout at
+    `~/Projects/NixOS-config` in Gram.
 
     The REPL (`repl: run`) uses a Python 3 Jupyter kernel with `ipykernel`. Projects that need
     other packages register their own kernel from a virtual environment.

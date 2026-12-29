@@ -5,6 +5,18 @@
 mkModule {
   name = "XFCE";
   ids = ["XFCE"];
+  docs = ''
+    Runs the XFCE desktop on X11. It suits remote sessions, such as xrdp on nisha, because it does
+    not need a GPU.
+
+    The keybinds follow the GNOME module with Ctrl + Shift in place of Super. See the
+    [keybinds](https://first-uninteresting-username.github.io/NixOS-config/keybinds/).
+    `rofi-show` opens the launcher in a given mode, for example `rofi-show clipboard`. Greenclip
+    records the clipboard history.
+
+    With the `stylix` module, the panel, windows, terminal, and launcher follow the theme. The
+    wallpaper is set only for the xrdp outputs `rdp0` and `rdp1`.
+  '';
   module = _: {
     nixos = {pkgs, ...}: {
       services.xserver = {

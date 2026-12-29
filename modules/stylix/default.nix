@@ -5,6 +5,19 @@
 mkModule {
   name = "stylix";
   ids = ["stylix"];
+  docs = ''
+    Themes the system and the user's programs from one base16 scheme, set in the `theme` argument.
+    `theme.enable` turns it on, and `theme.base16Scheme` names a scheme from `base16-schemes`.
+
+    `theme.image` sets the wallpaper size. `theme.image.path` takes an SVG file, or a `.nix` file
+    with a function from the theme colors to SVG text, so that the wallpaper follows the scheme.
+    Without a path, the module draws a NixOS logo in the theme colors.
+
+    Home programs follow the theme automatically; system targets are off unless a module turns them
+    on with `stylix.targets.<name>.enable`. The module also sets the fonts, the MoreWaita icons, and
+    the Bibata cursor. The cursor package adds scalable cursors, because GNOME Shell shows Adwaita
+    for any cursor that has none.
+  '';
   packages = {pkgs, ...}: {
     bibata-cursors = pkgs.callPackage ./_bibata-cursors.nix {};
   };

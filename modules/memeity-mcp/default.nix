@@ -50,9 +50,9 @@ mkModule {
     The `agents` host ID enables this module. With secrets enabled, it adds the self-hosted
     [memeity-web](https://github.com/first-uninteresting-username/memeity-web) MCP server at
     `memeityMcpUrl` to the shared `programs.mcp.servers` as an optional server named
-    `memeity`, so Claude Code and OpenCode can search, edit, render and share memes. The server
-    is declared with `enabled = false`, so neither agent loads it by default; start a session
-    with `claude --mcp memeity` or `opencode --mcp memeity` to use it.
+    `memeity`, so agents can search, edit, render and share memes. The server is declared with
+    `enabled = false`, so no agent loads it by default; start a session with
+    `claude --mcp memeity`, `opencode2 --mcp memeity`, or `fx --mcp memeity` to use it.
 
     sops-nix decrypts `MEMEITY_API_TOKEN` to `memeityApiTokenPath`, and MCP clients send it as
     a bearer token: OpenCode through a `{file:}` reference, Claude Code through a
@@ -65,9 +65,9 @@ mkModule {
     `POST /api/v1/auth/tokens`, and store it in sops:
 
     ```bash
-    sops-easy secrets/secrets.yaml
+    set-secret MEMEITY_API_TOKEN
     ```
 
-    Add the token as `MEMEITY_API_TOKEN`, then rebuild.
+    Merge the change to `main`, then rebuild.
   '';
 }

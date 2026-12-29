@@ -32,8 +32,8 @@ mkModule {
   };
   docs = ''
     Hosts with both the `agents` and `XFCE` IDs get a computer-use MCP server named `computer`
-    in the shared `programs.mcp.servers`, so Claude Code and OpenCode can control the X11
-    desktop they run on. It takes screenshots with maim and drives the pointer, keyboard and
+    in the shared `programs.mcp.servers`, so Claude Code, OpenCode, and fx can control the
+    X11 desktop they run on. It takes screenshots with maim and drives the pointer, keyboard and
     windows with xdotool.
 
     Screenshots are scaled to Claude's image limits: at most 1568 pixels on the long edge and

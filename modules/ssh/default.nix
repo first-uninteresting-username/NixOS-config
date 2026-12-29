@@ -5,6 +5,37 @@
 mkModule {
   name = "ssh";
   ids = ["ssh"];
+  docs = ''
+    Configures the SSH client and runs the OpenSSH agent. The client uses only
+    `~/.ssh/id_ed25519`, adds it to the agent on first use, and shares one connection per server
+    for 10 minutes after the last session ends.
+
+    With secrets enabled, sops-nix writes the user key and the host key of each host from
+    `ssh_keys` and `host_keys`, so a reinstalled host keeps its identity. The module authorizes
+    the user keys of the other hosts, but it does not start a server; the `ssh-server` module does.
+  '';
+  imperativeSteps = {secretsEnable}:
+    if !secretsEnable
+    then null
+    else ''
+      A new host needs its own user key and host key. Generate them in Bash inside a checkout of the
+      repository. On an existing host this replaces its identity:
+
+      ```bash
+      d=$(mktemp -d)
+      ssh-keygen -t ed25519 -N "" -C "<host>_key" -f "$d/user"
+      ssh-keygen -t ed25519 -N "" -C "<host>_host_key" -f "$d/host"
+      set-secret --file "$d/user" ssh_keys/private/<host>
+      set-secret --file "$d/user.pub" ssh_keys/public/<host>
+      set-secret --file "$d/host" host_keys/private/<host>
+      set-secret --file "$d/host.pub" host_keys/public/<host>
+      cat "$d/user.pub"
+      rm -r "$d"
+      ```
+
+      Add the printed public key to `authorizedKeys` in `modules/ssh/default.nix`, so the host can log
+      in to the others. Merge the change to `main`, then rebuild.
+    '';
   state = {
     home.directories = [
       {

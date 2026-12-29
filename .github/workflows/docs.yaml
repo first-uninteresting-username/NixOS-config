@@ -1,4 +1,4 @@
-name: Deploy Zensical to Pages
+name: Deploy documentation to Pages
 
 on:
   push:
@@ -6,11 +6,10 @@ on:
     paths:
       - "docs/**"
       - "arguments/**"
-      - "lib/modules/argument-reference.nix"
+      - "lib/modules/**"
       - "modules/module-docs/**"
-      - "zensical.toml"
-      - "mkdocs.yml"
-      - "mkdocs.yaml"
+      # The site uses this host's theme.
+      - "hosts/victim.nix"
       - ".github/workflows/**"
       - ".github/actions/**"
   workflow_dispatch:
@@ -40,12 +39,12 @@ jobs:
 
       - uses: ./.github/actions/setup-nix
 
-      - name: Generate the module reference and build the site
+      - name: Build the site
         shell: bash
         run: |
           set -Eeuo pipefail
-          nix run .#module-docs-update
-          nix run --inputs-from . nixpkgs#zensical -- build --clean
+          nix build .#module-docs-site
+          cp -rL --no-preserve=mode result site
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:

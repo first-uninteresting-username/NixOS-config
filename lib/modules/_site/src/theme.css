@@ -1,0 +1,22 @@
+/* SPDX-FileCopyrightText: 2026 first-uninteresting-username */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Fallback palette in base16 roles. The Nix build replaces this file when Stylix is enabled. */
+:root {
+  color-scheme: light dark;
+  --sans: sans-serif;
+  --mono: monospace;
+  --base00: light-dark(#ffffff, #181b21);
+  --base01: light-dark(#f2f4f8, #22262e);
+  --base02: light-dark(#dfe4ec, #323842);
+  --base03: light-dark(#a3acba, #5b6472);
+  --base04: light-dark(#545d6b, #a9b2c0);
+  --base05: light-dark(#23272e, #d8dde5);
+  --base06: light-dark(#111418, #f2f4f8);
+  --base08: light-dark(#b3261e, #f28b82);
+  --base09: light-dark(#9a4a00, #f0a868);
+  --base0A: light-dark(#7a5a00, #e6c25c);
+  --base0B: light-dark(#2c6e2f, #93c98f);
+  --base0C: light-dark(#0b6b74, #7fcbd3);
+  --base0D: light-dark(#3a5fa8, #7ebae4);
+  --base0E: light-dark(#7a3f9d, #c9a0e0);
+}

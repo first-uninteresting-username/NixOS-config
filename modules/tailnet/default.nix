@@ -58,12 +58,17 @@ mkModule {
     the preauth key.
   '';
   imperativeSteps = ''
-    Mint a reusable preauth key on the Headscale server and store it in sops as
-    `HEADSCALE_PREAUTH_KEY`:
+    Mint a reusable preauth key on the Headscale server:
 
     ```bash
     sudo headscale preauthkeys create --user "$(sudo headscale users list -o json \
       | jq -r '.[] | select(.name == "nixi") | .id')" --reusable --expiration 8760h
+    ```
+
+    Store it in sops, then merge the change to `main`:
+
+    ```bash
+    set-secret HEADSCALE_PREAUTH_KEY
     ```
 
     The key only matters for new or reinstalled hosts; rotate it before it expires.

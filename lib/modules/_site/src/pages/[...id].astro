@@ -1,0 +1,88 @@
+---
+// SPDX-FileCopyrightText: 2026 first-uninteresting-username
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+import {getCollection, render} from "astro:content";
+import site from "../../site.json";
+import {assetHref, pageHref} from "../links.mjs";
+import "../theme.css";
+import "../style.css";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("docs");
+  return entries.map((entry) => ({
+    params: {id: entry.id === "index" ? undefined : entry.id},
+    props: {entry},
+  }));
+}
+
+const {entry} = Astro.props;
+const {Content, headings} = await render(entry);
+const title = headings.find(({depth}) => depth === 1)?.text ?? entry.id;
+const sections = headings.filter(({depth}) => depth === 2);
+const logo = assetHref(entry.id, "assets/logo.svg");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{entry.id === "index" ? site.title : `${title} - ${site.title}`}</title>
+    <link rel="icon" type="image/svg+xml" href={logo} />
+  </head>
+  <body>
+    <header>
+      <a class="home" href={pageHref(entry.id, "index")}>
+        <img src={logo} alt="" width="28" height="28" />{site.title}
+      </a>
+      <a class="menu" href="#pages">Pages</a>
+      {site.repository && <a class="repository" href={site.repository}>Source</a>}
+    </header>
+    <!-- The article comes before the navigation, so text browsers show it first. -->
+    <main>
+      <article><Content /></article>
+    </main>
+    {
+      sections.length > 1 && (
+        <nav class="contents" aria-label="On this page">
+          <h2>On this page</h2>
+          <ul>
+            {sections.map(({slug, text}) => <li><a href={`#${slug}`}>{text}</a></li>)}
+          </ul>
+        </nav>
+      )
+    }
+    <nav class="pages" id="pages" aria-label="Pages">
+      {
+        site.nav.map((group) => (
+          <>
+            {group.title && <h2>{group.title}</h2>}
+            <ul>
+              {group.pages.map(({id, title}) => (
+                <li>
+                  <a href={pageHref(entry.id, id)} aria-current={id === entry.id ? "page" : undefined}>{title}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))
+      }
+    </nav>
+    <script is:inline>
+      for (const block of document.querySelectorAll("pre")) {
+        const button = document.createElement("button");
+        const frame = document.createElement("div");
+        button.textContent = "Copy";
+        button.onclick = async () => {
+          await navigator.clipboard.writeText(block.textContent.trimEnd());
+          button.textContent = "Copied";
+          setTimeout(() => (button.textContent = "Copy"), 1500);
+        };
+        frame.className = "code";
+        block.replaceWith(frame);
+        frame.append(block, button);
+      }
+    </script>
+  </body>
+</html>

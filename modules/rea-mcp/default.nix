@@ -68,9 +68,9 @@ mkModule {
     Hosts with both the `agents` and `reverse-engineering` IDs get REA (Reverse Engineer
     Anything, <https://rea.tools>): the `rea` CLI, its `reverse-engineer-anything` skill for
     Claude Code and OpenCode, and an optional MCP server named `rea`. The server is declared
-    with `enabled = false`, so neither agent loads it by default; start a session with
-    `claude --mcp rea` or `opencode --mcp rea` to use it. The skill falls back to the CLI, for
-    example `rea analyze-javascript-application PATH --json`, when the server is not loaded.
+    with `enabled = false`, so no agent loads it by default; start a session with
+    `claude --mcp rea`, `opencode2 --mcp rea`, or `fx --mcp rea` to use it. The skill falls
+    back to the CLI, for example `rea analyze-javascript-application PATH --json`, when the server is not loaded.
 
     The package is the published npm tarball with its bundled dependencies. Native analysis
     uses Ghidra from Nixpkgs: the wrapper sets `GHIDRA_INSTALL_DIR` and `JAVA_HOME` (JDK 25)

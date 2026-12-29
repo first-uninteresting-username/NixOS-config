@@ -5,6 +5,18 @@
 mkModule {
   name = "niks3-cache";
   ids = ["nix" "secrets"];
+  imperativeSteps = {secretsEnable}:
+    if !secretsEnable
+    then null
+    else ''
+      The read token is a JSON Web Token (JWT) that the cache accepts only when it is signed with the
+      reader key. Its issuer is `https://niks3.iameasytoremember.com/reader`. Mint one with the key
+      kept outside this repository, and store it. Merge the change to `main`, then rebuild:
+
+      ```bash
+      set-secret NIKS3_READER_TOKEN
+      ```
+    '';
   module = {
     niks3CacheHost ? "niks3.iameasytoremember.com",
   }: {
