@@ -51,10 +51,6 @@ mkModule {
           '';
       });
     in {
-      stylix.targets.firefox = {
-        enable = false;
-      };
-
       xdg.mimeApps = {
         enable = true;
         defaultApplications = {

@@ -314,15 +314,7 @@ in rec {
         inherit lib pkgs name;
         inherit (result.config.moduleLibrary) state;
         commonArgs = validatedCommonArgs;
-        stylix = let
-          inherit (result) config;
-        in
-          if config ? stylix && config.stylix.enable
-          then {
-            inherit (config.lib.stylix) colors;
-            inherit (config.stylix) polarity fonts;
-          }
-          else null;
+        theme = result.config.lib.theme or null;
         pages =
           lib.filterAttrs (_: page: page.docs != null || page.imperativeSteps != null)
           (builtins.listToAttrs (map (declaration: {

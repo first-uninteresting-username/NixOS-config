@@ -29,7 +29,11 @@ mkModule {
   };
   module = _: {
     home = {pkgs, ...}: {
-      programs.micro.enable = true;
+      programs.micro = {
+        enable = true;
+        # Uses the terminal's 16 colors.
+        settings.colorscheme = "simple";
+      };
 
       home = {
         packages = with pkgs; [

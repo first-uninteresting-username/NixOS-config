@@ -1,6 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 first-uninteresting-username */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Fallback palette in base16 roles. The Nix build replaces this file when Stylix is enabled. */
+/* Fallback palette in base16 roles. The Nix build replaces this file when the host has a theme. */
 :root {
   color-scheme: light dark;
   --sans: sans-serif;

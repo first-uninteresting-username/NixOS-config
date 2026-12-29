@@ -10,8 +10,7 @@ metadata at the merge base and head revisions to select affected outputs on each
 
 The `lint` check (`modules/lint/`) runs Alejandra, Deadnix, and Statix over the repository
 source. Templates under `modules/_template/` and `hosts/_template.nix`, plus intentionally
-excluded discovery fixtures, are excluded there, in one list. Stylix
-configures appearance; it does not format source examples. VM fixtures compose exported
+excluded discovery fixtures, are excluded there, in one list. VM fixtures compose exported
 modules directly through `runNixOSTest` so they can inject fault conditions and test-only
 hardware without adding production host declarations.
 

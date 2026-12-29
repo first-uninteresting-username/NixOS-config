@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 first-uninteresting-username
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Rofi launcher for XFCE: a Stylix-coloured popup with mode tabs for apps, windows, files,
+# Rofi launcher for XFCE: a popup in the host palette with mode tabs for apps, windows, files,
 # a calculator, emoji, clipboard history and session actions.
 {
   config,
@@ -9,11 +9,8 @@
   pkgs,
   ...
 }: let
-  stylix =
-    if config ? stylix && config.stylix.enable
-    then config.stylix
-    else null;
-  colors = config.lib.stylix.colors.withHashtag;
+  palette = config.lib.theme or null;
+  colors = palette.css;
   inherit (config.lib.formats.rasi) mkLiteral;
   rofi = lib.getExe config.programs.rofi.finalPackage;
   xclip = lib.getExe pkgs.xclip;
@@ -100,15 +97,15 @@ in {
         kb-remove-to-eol = "";
         kb-accept-entry = "Return,KP_Enter,Control+m";
       }
-      // lib.optionalAttrs (stylix != null) {
-        font = "${stylix.fonts.sansSerif.name} 12";
+      // lib.optionalAttrs (palette != null) {
+        font = "${palette.fonts.sansSerif.name} 12";
       }
       // lib.optionalAttrs (config.gtk.iconTheme != null) {
         icon-theme = config.gtk.iconTheme.name;
       }
       // lib.listToAttrs (map (mode: lib.nameValuePair mode.name {display-name = mode.label;}) modes);
 
-    theme = lib.mkIf (stylix != null) {
+    theme = lib.mkIf (palette != null) {
       "*" = {
         bg = mkLiteral colors.base00;
         bg-alt = mkLiteral colors.base01;
@@ -208,9 +205,6 @@ in {
       };
     };
   };
-
-  # The theme above replaces Stylix's rofi theme.
-  stylix.targets.rofi.enable = false;
 
   # Greenclip records clipboard history for the clipboard mode. The xrdp session does
   # not reach graphical-session.target, so it starts through XDG autostart.

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 first-uninteresting-username
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-# driftwm's dot grid in the Stylix colors.
+# driftwm's dot grid in the palette.
 {
   lib,
   pkgs,
@@ -9,7 +9,7 @@
   colors,
 }: let
   vec4 = name: let
-    channel = part: "${colors."${name}-dec-${part}"}";
+    channel = part: colors.${name}.${part};
   in "vec4(${lib.concatMapStringsSep ", " channel ["r" "g" "b"]}, 1.0)";
 in
   pkgs.runCommand "driftwm-dot-grid.glsl" {} ''

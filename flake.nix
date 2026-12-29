@@ -29,10 +29,19 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    stylix = {
-      # Fork branch adds a Gram target.
-      url = "github:first-uninteresting-username/stylix/gram";
-      inputs.nixpkgs.follows = "nixpkgs";
+    # Color schemes and templates for the theme module
+    tinted-schemes = {
+      url = "github:tinted-theming/schemes";
+      flake = false;
+    };
+    tinted-zed = {
+      url = "github:tinted-theming/tinted-zed";
+      flake = false;
+    };
+    base16-fish = {
+      # The default branch lacks fixes for output that fish prints in tmux and on the console
+      url = "github:tomyun/base16-fish/86cbea4dca62e08fb7fd83a70e96472f92574782";
+      flake = false;
     };
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
