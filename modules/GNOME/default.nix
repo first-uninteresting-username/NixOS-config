@@ -17,6 +17,9 @@ mkModule {
     The dock, tiling, clipboard history, blur, system monitor, and phone connection come from GNOME
     Shell extensions. Gradia takes screenshots on `screenshotBinding`, and its text recognition
     supports only English. Super + Space opens Hexecute, which starts programs from drawn gestures.
+
+    GNOME Shell and the login screen keep their stock colors. From the host theme, the desktop takes
+    the wallpaper, fonts, cursor, and icons, and the login screen takes the cursor and icons.
   '';
   state = {
     nixos.directories = [
@@ -69,21 +72,6 @@ mkModule {
             core-developer-tools.enable = false;
           };
         };
-
-        # The login screen and the desktop both use the theme that is built into GNOME Shell.
-        nixpkgs.overlays = lib.mkIf (config.lib ? theme) [
-          (_: prev: {
-            gnome-shell = prev.gnome-shell.overrideAttrs (old: {
-              patches = (old.patches or []) ++ [./_shell-theme/shell_remove_dark_mode.diff];
-              postFixup =
-                (old.postFixup or "")
-                + ''
-                  cp ${prev.callPackage ./_shell-theme {palette = config.lib.theme;}} \
-                    $out/share/gnome-shell/gnome-shell-theme.gresource
-                '';
-            });
-          })
-        ];
 
         # The login screen reads its cursor and icons from a separate database.
         services.displayManager.generic.environment = lib.mkIf (config.lib ? theme) {
