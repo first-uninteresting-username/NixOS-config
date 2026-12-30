@@ -23,7 +23,7 @@ mkModule {
         "xdg"
         "shell"
         "fish"
-        "stylix"
+        "theme"
         "GNOME"
         "wayland"
         "browser"

@@ -7,10 +7,20 @@ mkModule {
   ids = ["GNOME"];
   module = _: {
     home = {
+      config,
       lib,
       pkgs,
       ...
     }: {
+      # GNOME Text Editor. The template comes from Stylix (MIT, see
+      # modules/theme/LICENSE-stylix).
+      xdg.dataFile."gtksourceview-5/styles/host-theme.xml" = lib.mkIf (config.lib ? theme) {
+        text = config.lib.theme.render ./_gtksourceview.xml.mustache;
+      };
+      dconf.settings = lib.mkIf (config.lib ? theme) {
+        "org/gnome/TextEditor".style-scheme = "host-theme";
+      };
+
       # GNOME hosts share the complete utility set; Impression needs x86-only syslinux.
       home.packages =
         (with pkgs; [

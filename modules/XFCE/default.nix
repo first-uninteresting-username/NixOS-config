@@ -14,7 +14,7 @@ mkModule {
     `rofi-show` opens the launcher in a given mode, for example `rofi-show clipboard`. Greenclip
     records the clipboard history.
 
-    With the `stylix` module, the panel, windows, terminal, and launcher follow the theme. The
+    With the `theme` module, the panel, windows, terminal, and launcher follow the theme. The
     wallpaper is set only for the xrdp outputs `rdp0` and `rdp1`.
   '';
   module = _: {
@@ -36,18 +36,15 @@ mkModule {
       pkgs,
       ...
     }: let
-      stylix =
-        if config ? stylix && config.stylix.enable
-        then config.stylix
-        else null;
-      colors = config.lib.stylix.colors.withHashtag;
+      palette = config.lib.theme or null;
+      colors = palette.css;
       workspaces = lib.range 1 4;
       # xrdp names its outputs rdp0, rdp1 and so on.
       backdrops = lib.listToAttrs (lib.concatMap (monitor:
         lib.concatMap (workspace: let
           prefix = "backdrop/screen0/monitor${monitor}/workspace${toString workspace}";
         in [
-          (lib.nameValuePair "${prefix}/last-image" "${stylix.image}")
+          (lib.nameValuePair "${prefix}/last-image" "${palette.image}")
           # 5 zooms the image to fill the monitor.
           (lib.nameValuePair "${prefix}/image-style" 5)
         ]) (lib.range 0 3)) ["rdp0" "rdp1"]);
@@ -83,16 +80,29 @@ mkModule {
     in {
       imports = [./_rofi.nix];
 
-      xdg.configFile = lib.listToAttrs (map (launcher:
-          lib.nameValuePair "xfce4/panel/launcher-${toString launcher.id}/${launcher.name}" {
-            inherit (launcher) source;
-          })
-        dockLaunchers);
+      xdg.configFile =
+        lib.listToAttrs (map (launcher:
+            lib.nameValuePair "xfce4/panel/launcher-${toString launcher.id}/${launcher.name}" {
+              inherit (launcher) source;
+            })
+          dockLaunchers)
+        // lib.optionalAttrs (palette != null) {
+          # Home Manager would import the whole adw-gtk3 theme here, also into libadwaita.
+          "gtk-4.0/gtk.css".text = lib.mkForce (palette.render ./_gtk.css.mustache);
+        };
 
-      stylix.targets.xfce.enable = true;
+      # The style sheet comes from Stylix (MIT, see modules/theme/LICENSE-stylix).
+      gtk = lib.mkIf (palette != null) {
+        theme = {
+          package = pkgs.adw-gtk3;
+          name = "adw-gtk3";
+        };
+        gtk3.extraCss = palette.render ./_gtk.css.mustache;
+        gtk4.theme = config.gtk.theme;
+      };
 
       xfconf.settings = {
-        # Xfce's settings daemon overrides GTK settings files, so mirror the Stylix choices.
+        # Xfce's settings daemon overrides GTK settings files, so mirror them.
         xsettings =
           {"Gtk/DecorationLayout" = "menu:minimize,maximize,close";}
           // lib.optionalAttrs (config.gtk.theme != null) {
@@ -101,9 +111,11 @@ mkModule {
           // lib.optionalAttrs (config.gtk.iconTheme != null) {
             "Net/IconThemeName" = config.gtk.iconTheme.name;
           }
-          // lib.optionalAttrs (config.home.pointerCursor != null) {
-            "Gtk/CursorThemeName" = config.home.pointerCursor.name;
-            "Gtk/CursorThemeSize" = config.home.pointerCursor.size;
+          // lib.optionalAttrs (palette != null) {
+            "Gtk/FontName" = "${palette.fonts.sansSerif.name} ${toString palette.fonts.sizes.applications}";
+            "Gtk/MonospaceFontName" = "${palette.fonts.monospace.name} ${toString palette.fonts.sizes.applications}";
+            "Gtk/CursorThemeName" = palette.cursor.name;
+            "Gtk/CursorThemeSize" = palette.cursor.size;
           };
 
         xfce4-panel =
@@ -118,19 +130,23 @@ mkModule {
             ])
             dockLaunchers);
 
-        xfwm4 = {
-          "general/button_layout" = "O|HMC";
-          "general/click_to_focus" = true;
-          "general/workspace_count" = lib.length workspaces;
-        };
+        xfwm4 =
+          lib.optionalAttrs (palette != null) {
+            "general/title_font" = "${palette.fonts.sansSerif.name} ${toString palette.fonts.sizes.desktop}";
+          }
+          // {
+            "general/button_layout" = "O|HMC";
+            "general/click_to_focus" = true;
+            "general/workspace_count" = lib.length workspaces;
+          };
 
         xfce4-desktop =
           # 0 hides desktop icons.
           {"desktop-icons/style" = 0;}
-          // lib.optionalAttrs (stylix != null && stylix.image != null) backdrops;
+          // lib.optionalAttrs (palette != null && palette.image != null) backdrops;
 
-        # Stylix has no xfce4-terminal target; this follows its base16 terminal mapping.
-        xfce4-terminal = lib.optionalAttrs (stylix != null) {
+        # The usual base16 terminal mapping.
+        xfce4-terminal = lib.optionalAttrs (palette != null) {
           color-use-theme = false;
           color-foreground = colors.base05;
           color-background = colors.base00;
@@ -157,7 +173,7 @@ mkModule {
             "base07"
           ]);
           font-use-system = false;
-          font-name = "${stylix.fonts.monospace.name} ${toString stylix.fonts.sizes.terminal}";
+          font-name = "${palette.fonts.monospace.name} ${toString palette.fonts.sizes.terminal}";
           misc-menubar-default = false;
         };
 

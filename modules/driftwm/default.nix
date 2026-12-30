@@ -70,18 +70,20 @@ mkModule {
       ...
     }: let
       driftwm = packages.default;
-      colors = config.lib.stylix.colors.withHashtag;
-      # Gruvbox's bright blue. The palette's own accent is the muted one.
-      accent = "#83a598";
+      palette = config.lib.theme;
+      colors = palette.css;
+      # Schemes whose own blue is too muted for the focus ring and the bar.
+      accents.gruvbox-dark = "#83a598";
+      accent = accents.${palette.slug} or colors.base0D;
       hexecute = inputs.hexecute-gnome.packages.${pkgs.stdenv.hostPlatform.system}.default;
       kdeconnect = pkgs.kdePackages.kdeconnect-kde;
 
       settings = (pkgs.formats.toml {}).generate "driftwm-config.toml" (import ./_compositor.nix {
         inherit lib colors accent;
-        inherit (config.stylix) cursor;
+        inherit (palette) cursor;
         background = import ./_dot-grid.nix {
           inherit lib pkgs driftwm;
-          inherit (config.lib.stylix) colors;
+          colors = palette.unit;
         };
         hexecute = "${hexecute}/bin/hexecute";
       });
@@ -106,15 +108,16 @@ mkModule {
         Install.WantedBy = ["driftwm.service"];
       };
     in {
-      stylix.targets.noctalia.enable = true;
-
       programs.noctalia = {
         enable = true;
-        customPalettes.stylix.dark.mPrimary = lib.mkForce accent;
+        customPalettes.host-theme.${palette.polarity} = import ./_noctalia-palette.nix {
+          inherit colors accent;
+        };
         settings = import ./_shell.nix {
-          inherit lib pkgs;
-          font = config.stylix.fonts.monospace.name;
-          lockImage = config.stylix.image;
+          inherit pkgs;
+          inherit (palette) polarity;
+          font = palette.fonts.monospace.name;
+          lockImage = palette.image;
         };
       };
 

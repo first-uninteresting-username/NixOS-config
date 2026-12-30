@@ -7,7 +7,7 @@ mkModule {
   ids = ["GNOME" "terminal-emulator"];
   docs = ''
     Runs the GNOME desktop with GDM. The host also needs the `terminal-emulator` ID, and usually
-    `wayland`, `stylix`, and `home-manager`.
+    `wayland`, `theme`, and `home-manager`.
 
     Nix declares the settings, keybinds, and extensions through dconf. A declared setting changed
     in the GNOME settings returns to its declared value at the next activation; other settings
@@ -39,6 +39,7 @@ mkModule {
     screenshotBinding ? "<Shift>Print",
   }: {
     nixos = {
+      config,
       lib,
       pkgs,
       ...
@@ -69,21 +70,50 @@ mkModule {
           };
         };
 
-        stylix.targets = {
-          gnome.enable = true;
+        # The login screen and the desktop both use the theme that is built into GNOME Shell.
+        nixpkgs.overlays = lib.mkIf (config.lib ? theme) [
+          (_: prev: {
+            gnome-shell = prev.gnome-shell.overrideAttrs (old: {
+              patches = (old.patches or []) ++ [./_shell-theme/shell_remove_dark_mode.diff];
+              postFixup =
+                (old.postFixup or "")
+                + ''
+                  cp ${prev.callPackage ./_shell-theme {palette = config.lib.theme;}} \
+                    $out/share/gnome-shell/gnome-shell-theme.gresource
+                '';
+            });
+          })
+        ];
+
+        # The login screen reads its cursor and icons from a separate database.
+        services.displayManager.generic.environment = lib.mkIf (config.lib ? theme) {
+          XDG_DATA_DIRS = "${config.lib.theme.icons.package}/share:";
         };
+        programs.dconf.profiles.gdm.databases = lib.mkIf (config.lib ? theme) [
+          {
+            lockAll = true;
+            settings."org/gnome/desktop/interface" = {
+              cursor-theme = config.lib.theme.cursor.name;
+              cursor-size = lib.gvariant.mkInt32 config.lib.theme.cursor.size;
+              icon-theme = config.lib.theme.icons.name;
+            };
+          }
+        ];
 
         environment = {
-          gnome.excludePackages = with pkgs; [
-            gnome-tour
-            orca
-            epiphany
-            gnome-system-monitor
-            gnome-tecla
-            gnome-software
-            gnome-console
-            yelp
-          ];
+          systemPackages = lib.optional (config.lib ? theme) config.lib.theme.cursor.package;
+          gnome.excludePackages = with pkgs;
+            [
+              gnome-tour
+              orca
+              epiphany
+              gnome-system-monitor
+              gnome-tecla
+              gnome-software
+              gnome-console
+              yelp
+            ]
+            ++ lib.optional (config.lib ? theme && config.lib.theme.image != null) gnome-backgrounds;
         };
 
         xdg.portal = {
@@ -95,6 +125,7 @@ mkModule {
       };
     };
     home = {
+      config,
       pkgs,
       lib,
       packages,
@@ -114,11 +145,6 @@ mkModule {
             printf '[]\n' > "$gesturesFile"
           fi
         '';
-      };
-
-      stylix.targets = {
-        gnome.colors.enable = false;
-        gtk.colors.enable = false;
       };
 
       programs = {
@@ -148,6 +174,11 @@ mkModule {
       dconf = {
         enable = true;
         settings = {
+          "org/gnome/desktop/background" = lib.mkIf (config.lib ? theme && config.lib.theme.image != null) {
+            picture-uri = "file://${config.lib.theme.image}";
+            picture-uri-dark = "file://${config.lib.theme.image}";
+            picture-options = "zoom";
+          };
           "org/gnome/desktop/input-sources" = {
             current = 0;
             sources = [
@@ -160,7 +191,8 @@ mkModule {
           };
           "org/gnome/desktop/interface" = {
             clock-format = "24h";
-            color-scheme = "prefer-dark";
+            # The theme module follows the scheme instead.
+            color-scheme = lib.mkDefault "prefer-dark";
             cursor-theme = "Bibata-Modern-Ice";
             enable-animations = true;
             enable-hot-corners = true;

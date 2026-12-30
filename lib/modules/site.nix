@@ -12,22 +12,22 @@
   # List of {title, pages = [{id, title}]}; a null title leaves out the group heading.
   nav,
   repository ? null,
-  # Colors, fonts, and polarity from Stylix, or null for the light and dark fallback palette.
-  stylix ? null,
+  # `config.lib.theme` of a host, or null for the light and dark fallback palette.
+  theme ? null,
   # Render page/index.html for a web server instead of page.html for local files.
   directoryUrls ? false,
   # Directory below $out that holds the site.
   prefix ? "",
 }: let
-  # NixOS blues stand in for the six base16 accents when there is no Stylix theme.
+  # NixOS blues stand in for the six base16 accents when there is no theme.
   colors =
-    if stylix == null
+    if theme == null
     then
       lib.genAttrs ["base08" "base09" "base0A" "base0B" "base0C" "base0E"] (accent:
         if builtins.elem accent ["base08" "base0A" "base0C"]
         then "7ebae4"
         else "5277c3")
-    else stylix.colors;
+    else theme.hex;
   # The NixOS snowflake, with each lambda in one of the theme's accent colors.
   logo = pkgs.writeText "documentation-logo.svg" ''
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="154 56.5 134 134">
@@ -42,15 +42,15 @@
     </svg>
   '';
   baseNames = map (digit: "base0${digit}") (lib.stringToCharacters "0123456789ABCDEF");
-  theme = pkgs.writeText "theme.css" ''
+  stylesheet = pkgs.writeText "theme.css" ''
     :root {
       color-scheme: ${
-      if stylix.polarity == "light"
+      if theme.polarity == "light"
       then "light"
       else "dark"
     };
-      --sans: "${stylix.fonts.sansSerif.name}", sans-serif;
-      --mono: "${stylix.fonts.monospace.name}", monospace;
+      --sans: "${theme.fonts.sansSerif.name}", sans-serif;
+      --mono: "${theme.fonts.monospace.name}", monospace;
       ${lib.concatMapStringsSep "\n  " (base: "--${base}: #${colors.${base}};") baseNames}
     }
   '';
@@ -74,7 +74,7 @@ in
     mkdir -p public/assets
     cp ${logo} public/assets/logo.svg
     cp ${settings} site.json
-    ${lib.optionalString (stylix != null) "cp ${theme} src/theme.css"}
+    ${lib.optionalString (theme != null) "cp ${stylesheet} src/theme.css"}
     ln -s ${nodeModules}/node_modules node_modules
     node node_modules/astro/bin/astro.mjs build
     mkdir -p "$out/${prefix}"

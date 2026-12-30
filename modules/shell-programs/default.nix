@@ -69,6 +69,7 @@ mkModule {
     }: {
       imports = [
         inputs.nix-index-database.homeModules.nix-index
+        ./_theme.nix
       ];
       config = {
         programs = {

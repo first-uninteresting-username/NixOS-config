@@ -33,10 +33,13 @@ mkModule {
     the firmware then refuses to boot with a Secure Boot violation.
   '';
   module = _: {
-    nixos = {pkgs, ...}: {
+    nixos = {
+      config,
+      lib,
+      pkgs,
+      ...
+    }: {
       environment.systemPackages = [pkgs.sbctl];
-
-      stylix.targets.limine.enable = true;
 
       boot.loader = {
         efi = {
@@ -49,6 +52,23 @@ mkModule {
           efiSupport = true;
           biosSupport = false;
           maxGenerations = 10;
+
+          style = lib.mkIf (config.lib ? theme) (let
+            inherit (config.lib.theme) hex image;
+            colors = names: lib.concatMapStringsSep ";" (base: hex."base0${base}") (lib.stringToCharacters names);
+          in {
+            backdrop = hex.base00;
+            graphicalTerminal = {
+              palette = colors "58BADEC0";
+              brightPalette = colors "08BADEC5";
+              background = hex.base00;
+              foreground = hex.base05;
+              brightBackground = hex.base05;
+              brightForeground = hex.base0A;
+            };
+            wallpapers = lib.optional (image != null) image;
+            wallpaperStyle = "stretched";
+          });
 
           # The installer signs this copy together with Limine, so it also starts with Secure Boot.
           additionalFiles."efi/memtest86plus/memtest86plus.efi" = pkgs.memtest86plus.efi;
