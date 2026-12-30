@@ -17,16 +17,16 @@ mkModule {
     system,
     ...
   }: let
-    # Pins from CachyOS's generic x86_64 repository. archive.cachyos.org keeps every version
-    # of it, so a pin stays fetchable after the mirrors move on. `_update.py` bumps them.
-    # The archive comes first: the mirror answers a removed file with an HTML page and status
-    # 200, so fetchurl would accept it and never try the next URL. The newest version reaches
-    # the archive late, and its 404 falls through to the mirror.
+    # Pins from CachyOS's generic x86_64 repository. `_update.py` bumps them. The CDN holds
+    # only the current versions and answers a removed file with 404, so fetchurl falls through
+    # to the archive, which keeps old ones. The CDN must come first: the archive can answer any
+    # file with an HTML page and status 200, which fetchurl accepts without trying the next URL.
+    # mirror.cachyos.org does the same for removed files.
     cachyos = lib.mapAttrs (_: pin:
       pkgs.fetchurl {
         urls = [
+          "https://cdn77.cachyos.org/repo/x86_64/cachyos/${pin.file}"
           "https://archive.cachyos.org/archive/cachyos/${pin.file}"
-          "https://mirror.cachyos.org/repo/x86_64/cachyos/${pin.file}"
         ];
         inherit (pin) hash;
       }) {
