@@ -1,18 +1,23 @@
 # SPDX-FileCopyrightText: 2026 first-uninteresting-username
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ~/.config/noctalia/config.toml, on top of what the Stylix target sets.
+# ~/.config/noctalia/config.toml.
 {
-  lib,
   pkgs,
   font,
   lockImage,
+  polarity,
 }: let
   author = "first-uninteresting-username";
   opacity = 0.85;
 in {
+  theme = {
+    source = "custom";
+    custom_palette = "host-theme";
+    mode = polarity;
+  };
   shell = {
-    font_family = lib.mkForce font;
+    font_family = font;
     setup_wizard_enabled = false;
     polkit_agent = true;
     # Apps outlive a restart of the shell.
@@ -68,11 +73,11 @@ in {
 
   notification = {
     position = "top_center";
-    background_opacity = lib.mkForce opacity;
+    background_opacity = opacity;
   };
   osd = {
     position = "bottom_center";
-    background_opacity = lib.mkForce opacity;
+    background_opacity = opacity;
   };
 
   dock = {
@@ -81,7 +86,7 @@ in {
     icon_size = 48;
     auto_hide = true;
     reserve_space = false;
-    background_opacity = lib.mkForce opacity;
+    background_opacity = opacity;
     pinned = [
       "firefox"
       "com.mitchellh.ghostty"

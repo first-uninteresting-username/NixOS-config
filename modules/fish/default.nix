@@ -22,7 +22,13 @@ mkModule {
         programs.fish.enable = true;
       };
     };
-    home = _: {
+    home = {
+      config,
+      lib,
+      pkgs,
+      inputs,
+      ...
+    }: {
       programs = {
         fish = {
           enable = true;
@@ -37,9 +43,24 @@ mkModule {
               starship module character
             '';
           };
-          interactiveShellInit = ''
-            set -g fish_greeting
-          '';
+          interactiveShellInit = lib.mkMerge [
+            ''
+              set -g fish_greeting
+            ''
+            # Terminals without their own theme, such as the console and SSH clients, get the
+            # palette through escape sequences. tmux and Zellij already pass it through.
+            (lib.mkIf (config.lib ? theme) (let
+              palette = config.lib.theme;
+              script = pkgs.writeText "base16-${palette.slug}.fish" (
+                palette.render "${inputs.base16-fish}/templates/default.mustache"
+              );
+            in ''
+              source ${script}
+              if test -z "$TMUX" && test -z "$ZELLIJ"
+                base16-${palette.slug}
+              end
+            ''))
+          ];
         };
 
         starship = {

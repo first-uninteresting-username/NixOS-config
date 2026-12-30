@@ -8,8 +8,8 @@
   pages,
   commonArgs,
   state,
-  # Stylix colors, fonts, and polarity of the host, or null when it does not use Stylix.
-  stylix ? null,
+  # `config.lib.theme` of the host, or null when it has no theme.
+  theme ? null,
 }: let
   reference = import ./argument-reference.nix {inherit lib pkgs commonArgs;};
   instructions = lib.filterAttrs (_: page: page.imperativeSteps != null) pages;
@@ -133,7 +133,7 @@
     ]
     ++ map (file: file // {name = "docs/${file.name}";}) moduleFiles);
   site = import ./site.nix {
-    inherit lib pkgs name stylix;
+    inherit lib pkgs name theme;
     title = "${name} documentation";
     docs = "${source}/docs";
     prefix = "share/doc/${name}";

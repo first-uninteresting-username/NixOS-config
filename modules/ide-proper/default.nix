@@ -102,6 +102,8 @@ mkModule {
         ]).zed-extensions;
       kernelPython = pkgs.python3.withPackages (ps: [ps.ipykernel]);
     in {
+      imports = [(import ./_theme.nix {inherit inputs;})];
+
       # Gram's REPL runs Jupyter kernels and finds them in the Jupyter data directory.
       xdg.dataFile."jupyter/kernels/python3/kernel.json".text = builtins.toJSON {
         argv = [
@@ -154,15 +156,6 @@ mkModule {
           show_whitespaces = "selection";
           show_wrap_guides = true;
           wrap_guides = [80];
-          # The Stylix theme draws wrap guides at 5% opacity, which is invisible on its background.
-          theme_overrides = lib.optionalAttrs (config ? stylix && config.stylix.enable) (let
-            colors = config.lib.stylix.colors.withHashtag;
-          in {
-            "Base16 ${colors.scheme-name}" = {
-              "editor.wrap_guide" = colors.base03;
-              "editor.active_wrap_guide" = colors.base03;
-            };
-          });
           # Gram's Linux text system defaults to grayscale antialiasing; Zed
           # defaults to subpixel, which renders the same fonts noticeably crisper.
           text_rendering_mode = "subpixel";

@@ -7,7 +7,7 @@
     default = {};
     type = lib.types.submodule (_: {
       options = {
-        enable = lib.mkEnableOption "opinionated styling with stylix";
+        enable = lib.mkEnableOption "the shared colors, fonts, cursor, icons, and wallpaper";
         image = {
           enable = lib.mkEnableOption "wallpaper generation";
           width = lib.mkOption {
@@ -28,8 +28,8 @@
             example = lib.literalExpression "./my-wallpaper.svg";
             description = ''
               SVG file to use as wallpaper, or a `.nix` file holding a function from the
-              stylix colors (`config.lib.stylix.colors`) to SVG text, so the wallpaper follows
-              the base16 scheme. When null the default theme-coloured SVG is generated.
+              palette (`config.lib.theme.hex`) to SVG text, so the wallpaper follows the base16
+              scheme. When null the default theme-coloured SVG is generated.
             '';
           };
         };
@@ -38,7 +38,7 @@
           type = lib.types.str;
           default = "grayscale-dark";
           example = "gruvbox-dark";
-          description = "Name of the base16 scheme in base16-schemes package in nixpkgs";
+          description = "Name of a base16 scheme in tinted-theming/schemes, without `.yaml`";
         };
       };
     });

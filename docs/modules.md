@@ -10,7 +10,7 @@ packages, checks, documentation, and companion sources. See the
 Hosts declare `name`, `role` (`nixos` or `home`), `system`, `ids`, and `args`.
 A module is selected when the host contains every one of its IDs. Empty IDs match all
 hosts. IDs do not add dependencies automatically, so a host that selects `GNOME` also lists
-related IDs such as `wayland`, `stylix`, and `home-manager`. A module's `docs` field names
+related IDs such as `wayland`, `theme`, and `home-manager`. A module's `docs` field names
 companion IDs where they matter.
 
 Find the hosts and modules that use an ID:
@@ -75,6 +75,33 @@ programs.agentClis.example = {
 
 Every agent session lists the command with its description; agents load the instructions when
 they use the CLI. The `agent-clis` module documents the fields.
+
+## Theme a new application
+
+Nothing themes applications automatically. Before you add a package with an interface or colored
+output, check whether someone already maintains a theme for it:
+
+1. [Stylix modules](https://github.com/nix-community/stylix/tree/master/modules) map a base16
+   palette to application settings. Copy the mapping, not the dependency, and credit Stylix as the
+   existing copies do.
+2. [Tinted Theming](https://github.com/tinted-theming/home#template-repositories) lists base16
+   template repositories. Add the repository as a `flake = false` input and fill its template with
+   `config.lib.theme.render`.
+
+If neither has one, use the terminal's 16 colors or the application's own dark theme, or write a
+small mapping. Put the theme in the module that installs the application, and keep it working
+without a theme:
+
+```nix
+home = {config, lib, ...}: {
+  programs.example = lib.mkIf (config.lib ? theme) {
+    settings.background = config.lib.theme.css.base00;
+  };
+};
+```
+
+Take every color from the palette, so that a different `theme.base16Scheme` changes all
+applications. The `theme` module documents the available attributes.
 
 ## Declare state
 

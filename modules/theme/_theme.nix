@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 first-uninteresting-username
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+# The value of `config.lib.theme`: palette, wallpaper, fonts, cursor, and icons of the host.
 {
   config,
   lib,
@@ -9,15 +10,19 @@
   theme,
   packages,
 }: let
-  cfg = theme;
+  palette = import ./_palette.nix {
+    inherit lib;
+    schemes = inputs.tinted-schemes;
+    scheme = theme.base16Scheme;
+  };
   # The eac module's boot path gets a cool-coloured wallpaper, so it is recognisable at a glance.
   isEac = lib.elem "eac" (config.system.nixos.tags or []);
   colors =
-    config.lib.stylix.colors
+    palette.hex
     // lib.optionalAttrs isEac {
-      base08 = config.lib.stylix.colors.base0D;
-      base09 = config.lib.stylix.colors.base0D;
-      base0A = config.lib.stylix.colors.base0C;
+      base08 = palette.hex.base0D;
+      base09 = palette.hex.base0D;
+      base0A = palette.hex.base0C;
     };
 
   defaultSvgContent = ''
@@ -34,58 +39,65 @@
       </g>
     </svg>
   '';
-  # A `.nix` image path is a template: a function from the stylix colors to SVG text.
+  # A `.nix` image path is a template: a function from the palette to SVG text.
   svgSource =
-    if cfg.image.path == null
+    if theme.image.path == null
     then pkgs.writeText "wallpaper.svg" defaultSvgContent
-    else if lib.hasSuffix ".nix" (toString cfg.image.path)
-    then pkgs.writeText "wallpaper.svg" (import cfg.image.path colors)
-    else cfg.image.path;
+    else if lib.hasSuffix ".nix" (toString theme.image.path)
+    then pkgs.writeText "wallpaper.svg" (import theme.image.path colors)
+    else theme.image.path;
 
   generatedImage = pkgs.runCommand "wallpaper.png" {} ''
     ${lib.getExe pkgs.imagemagick} \
       -density 96 \
       ${svgSource} \
-      -resize ${cfg.image.width}x${cfg.image.height}^ \
+      -resize ${theme.image.width}x${theme.image.height}^ \
       -gravity center \
-      -extent ${cfg.image.width}x${cfg.image.height} \
+      -extent ${theme.image.width}x${theme.image.height} \
       -flatten \
       $out
   '';
-in {
-  base16Scheme = "${inputs.stylix.inputs.tinted-schemes}/base16/${cfg.base16Scheme}.yaml";
-  polarity = "dark";
-  image = lib.mkIf cfg.image.enable generatedImage;
+in
+  palette
+  // {
+    image =
+      if theme.image.enable
+      then generatedImage
+      else null;
 
-  cursor = {
-    package = packages.bibata-cursors;
-    name = "Bibata-Modern-Ice";
-    size = 24;
-  };
+    cursor = {
+      package = packages.bibata-cursors;
+      name = "Bibata-Modern-Ice";
+      size = 24;
+    };
 
-  icons = {
-    enable = true;
-    package = pkgs.morewaita-icon-theme;
-    dark = "MoreWaita";
-    light = "MoreWaita";
-  };
+    icons = {
+      package = pkgs.morewaita-icon-theme;
+      name = "MoreWaita";
+    };
 
-  fonts = {
-    monospace = {
-      package = pkgs.nerd-fonts.jetbrains-mono;
-      name = "JetBrainsMono Nerd Font";
+    fonts = {
+      monospace = {
+        package = pkgs.nerd-fonts.jetbrains-mono;
+        name = "JetBrainsMono Nerd Font";
+      };
+      sansSerif = {
+        package = pkgs.dejavu_fonts;
+        name = "DejaVu Sans";
+      };
+      serif = {
+        package = pkgs.dejavu_fonts;
+        name = "DejaVu Serif";
+      };
+      emoji = {
+        package = pkgs.noto-fonts-color-emoji;
+        name = "Noto Color Emoji";
+      };
+      # In points.
+      sizes = {
+        applications = 12;
+        terminal = 12;
+        desktop = 10;
+      };
     };
-    sansSerif = {
-      package = pkgs.dejavu_fonts;
-      name = "DejaVu Sans";
-    };
-    serif = {
-      package = pkgs.dejavu_fonts;
-      name = "DejaVu Serif";
-    };
-    emoji = {
-      package = pkgs.noto-fonts-color-emoji;
-      name = "Noto Color Emoji";
-    };
-  };
-}
+  }

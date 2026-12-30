@@ -25,10 +25,7 @@ mkModule {
       title = "NixOS Config";
       repository = "https://github.com/first-uninteresting-username/NixOS-config";
       directoryUrls = true;
-      stylix = {
-        inherit (themeHost.lib.stylix) colors;
-        inherit (themeHost.stylix) polarity fonts;
-      };
+      inherit (themeHost.lib) theme;
       docs = pkgs.runCommand "nixos-config-docs" {} ''
         mkdir "$out"
         cp ${../../docs}/*.md "$out/"
