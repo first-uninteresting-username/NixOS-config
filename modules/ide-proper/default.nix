@@ -15,6 +15,9 @@ mkModule {
     `dockerfile-language-server` and Docker's `docker-language-server`. Hackatime runs `hackatime-ls`, its fork of the WakaTime language server,
     packaged here, with `wakatime-cli` from the `wakatime` module. A wrap guide marks column 80.
 
+    The Haskell extension runs `haskell-language-server` from the project's devenv, because the
+    server must match the project's GHC. It formats with Fourmolu.
+
     Files are formatted on save. Gram's bundled Prettier integration installs Prettier from npm,
     which Gram refuses, so CSS, SCSS, GraphQL, HTML, JavaScript, TypeScript, TSX, Vue, JSON,
     JSONC, Markdown, and YAML run Prettier from Nix as an external formatter instead.
@@ -127,6 +130,7 @@ mkModule {
           log
           gdscript
           dockerfile
+          haskell
         ];
         extraPackages = with pkgs; [
           nil
@@ -202,6 +206,7 @@ mkModule {
           outline_panel.dock = "left";
 
           lsp.nil.initialization_options.formatting.command = ["alejandra"];
+          lsp.hls.initialization_options.haskell.formattingProvider = "fourmolu";
 
           languages =
             lib.genAttrs [
