@@ -43,15 +43,15 @@
 in
   rustPlatform.buildRustPackage (finalAttrs: {
     pname = "driftwm";
-    version = "0.24.0";
+    version = "0.25.0";
 
     src = fetchFromGitHub {
       owner = "malbiruk";
       repo = "driftwm";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-l5Qjo+p0AviavO0ISHJht6UL/4cxwrrbfr8Y1c0VA48=";
+      hash = "sha256-fW1ol/wyOiPEsWBfc7h3P/4VHWf/vFiZ5fUm+Uq0YyM=";
     };
-    cargoHash = "sha256-W6Y8bVab96eTOaqLHBOCZbvuPQmQBDQqZDgscuEGI0w=";
+    cargoHash = "sha256-c1UqwgZ4nh5uDXSFXhvUiJmdomN+EPmzu+Fd8xvuLFc=";
 
     nativeBuildInputs = [pkg-config];
     buildInputs = [wayland-protocols] ++ runtimeLibs;
