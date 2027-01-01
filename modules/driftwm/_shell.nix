@@ -100,6 +100,8 @@ in {
     margin_ends = 0;
     margin_edge = 0;
     radius = 0;
+    # The bar touches the windows below it, so a shadow would darken their top edge.
+    shadow = false;
     background_opacity = opacity;
     start = ["launcher" "workspaces" "memory" "load" "download" "hackastats"];
     widget_spacing = 12;
