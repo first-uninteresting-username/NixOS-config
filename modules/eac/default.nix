@@ -338,7 +338,9 @@ mkModule {
                 description = "Authorize ${userName} for Easy Anti-Cheat";
                 wantedBy = ["multi-user.target"];
                 after = ["systemd-tmpfiles-setup.service"];
-                before = ["easyanticheat_eos.socket"];
+                # Not before the socket: basic.target waits for sockets, and this unit for
+                # basic.target, so systemd would drop a job to break the cycle.
+                before = ["easyanticheat_eos.service"];
                 inherit environment;
                 serviceConfig = {
                   Type = "oneshot";

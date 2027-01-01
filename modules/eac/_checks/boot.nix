@@ -121,6 +121,8 @@ pkgs.testers.runNixOSTest {
         assert "[FAIL] Boot was" not in status, status
 
     with subtest("Epic's service runs through nix-ld and authorizes the user"):
+        # systemd breaks a cycle by dropping an arbitrary job, so a cycle fails only sometimes.
+        machine.fail("journalctl -b | grep -i 'easyanticheat.*ordering cycle'")
         machine.wait_for_unit("easyanticheat_eos-authorize.service")
         machine.succeed("test -e /var/lib/easyanticheat_eos/authorizedusers/1000")
         machine.succeed("systemctl is-active easyanticheat_eos.socket")
