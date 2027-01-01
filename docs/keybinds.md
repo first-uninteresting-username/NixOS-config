@@ -33,8 +33,9 @@
 
 ## driftwm
 
-The driftwm session on armin has no workspaces and no minimizing. The keys above do the nearest
-thing there, and these keys differ or are new:
+The driftwm session on armin and victim has no workspaces and no minimizing. The keys above do
+the nearest thing there, and these keys differ or are new. On victim, the screenshot key is
+Shift + Page Up:
 
 | Keybind                               | Action                                             |
 | ------------------------------------- | -------------------------------------------------- |
