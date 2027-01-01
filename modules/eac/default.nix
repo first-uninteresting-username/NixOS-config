@@ -39,8 +39,8 @@ mkModule {
         hash = "sha256-Ox0HmJlqeC9ym6cBy+F0kgIYy1oE5ZSG8ouDdy/Uvow=";
       };
       systemdBoot = {
-        file = "systemd-boot-cachyos-signed-263_1-1-x86_64.pkg.tar.zst";
-        hash = "sha256-KBh93vyXQdOQ/HLkceLXDz0mv6l9pv5kT6Kzr1iNZLE=";
+        file = "systemd-boot-cachyos-signed-263_2-1-x86_64.pkg.tar.zst";
+        hash = "sha256-wSeL1rIF6LgntdtvKxWmg8TvxOEhlGHlx+lkT32J/i0=";
       };
       signingKey = {
         file = "cachyos-eac-signing-key-1-2-any.pkg.tar.zst";
