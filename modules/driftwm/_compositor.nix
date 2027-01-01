@@ -9,6 +9,8 @@
   accent,
   background,
   hexecute,
+  screenshotBinding,
+  pictureInPicturePosition,
 }: let
   inherit (lib) concatMapAttrs genAttrs listToAttrs nameValuePair;
 
@@ -25,6 +27,13 @@
     directions;
   numbered = modifiers: action:
     listToAttrs (map (n: nameValuePair "${modifiers}+${n}" "${action} ${n}") ["1" "2" "3" "4"]);
+
+  # GNOME writes "<Shift>Print" where driftwm writes "shift+Print".
+  screenshotKey =
+    lib.replaceStrings
+    ["<Shift>" "<Control>" "<Ctrl>" "<Alt>" "<Super>"]
+    ["shift+" "ctrl+" "ctrl+" "alt+" "mod+"]
+    screenshotBinding;
 in {
   input = {
     keyboard = {
@@ -76,7 +85,7 @@ in {
       "mod+s" = "spawn noctalia msg panel-toggle control-center";
       "mod+escape" = "spawn noctalia msg panel-toggle session";
       "mod+p" = "spawn noctalia msg session lock";
-      "shift+Print" = "spawn noctalia msg screenshot-region --annotate";
+      ${screenshotKey} = "spawn noctalia msg screenshot-region --annotate";
       "Print" = "none";
       "ctrl+Print" = "none";
 
@@ -139,10 +148,9 @@ in {
 
   window_rules = [
     {
-      # Bottom right of the 1504x1003 logical pixels of armin's screen
       title = "Picture-in-Picture";
       pinned_to_screen = true;
-      position = [515 (-370)];
+      position = pictureInPicturePosition;
       size = [450 254];
       preserve_aspect_ratio = true;
     }

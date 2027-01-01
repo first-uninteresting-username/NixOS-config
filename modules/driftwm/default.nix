@@ -16,7 +16,11 @@ mkModule {
       ".config/kdeconnect"
     ];
   };
-  module = _: {
+  module = {
+    screenshotBinding ? "<Shift>Print",
+    # Bottom right of the 1504x1003 logical pixels of armin's screen
+    pictureInPicturePosition ? [515 (-370)],
+  }: {
     nixos = {
       lib,
       pkgs,
@@ -79,7 +83,7 @@ mkModule {
       kdeconnect = pkgs.kdePackages.kdeconnect-kde;
 
       settings = (pkgs.formats.toml {}).generate "driftwm-config.toml" (import ./_compositor.nix {
-        inherit lib colors accent;
+        inherit lib colors accent screenshotBinding pictureInPicturePosition;
         inherit (palette) cursor;
         background = import ./_dot-grid.nix {
           inherit lib pkgs driftwm;
@@ -148,12 +152,11 @@ mkModule {
         settings.NotShowIn = "GNOME;";
       };
 
-      xdg.configFile."driftwm/config.toml".source =
-        pkgs.runCommand "driftwm-config-checked.toml" {} ''
-          export HOME=$TMPDIR XDG_RUNTIME_DIR=$TMPDIR
-          ${lib.getExe driftwm} --check-config --config ${settings}
-          cp ${settings} $out
-        '';
+      xdg.configFile."driftwm/config.toml".source = pkgs.runCommand "driftwm-config-checked.toml" {} ''
+        export HOME=$TMPDIR XDG_RUNTIME_DIR=$TMPDIR
+        ${lib.getExe driftwm} --check-config --config ${settings}
+        cp ${settings} $out
+      '';
     };
   };
   docs = ''
@@ -170,6 +173,10 @@ mkModule {
     `_plugins` holds three bar widgets: coding time from `~/.wakatime.cfg`, Claude usage from the
     Claude Code login, and the load average. The module packages driftwm itself, because nixpkgs
     has no package for it.
+
+    The host arguments `screenshotBinding`, shared with the GNOME module, and
+    `pictureInPicturePosition` adapt the session to a keyboard and a screen. The position is the
+    middle of the video in logical pixels from the middle of the screen, with y up.
 
     KDE Connect runs only in this session. In GNOME, GSConnect uses the same port.
   '';
